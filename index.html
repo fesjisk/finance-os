@@ -21,12 +21,10 @@ input,select,button,textarea{font:inherit}
 input,select,textarea{background:#0b1728;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;width:100%;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(84,200,245,.18)}
 input[readonly]{opacity:.65}
-
-/* ======== 修复日期框文字太暗的问题 ======== */
 input[type="date"],input[type="month"]{
   color-scheme:dark;
   color:#e7eef8 !important;
-  -webkit-text-fill-color:#e7eef8 !important; /* 强制覆盖浏览器原生暗色 */
+  -webkit-text-fill-color:#e7eef8 !important;
   opacity:1 !important;
   background:#0e1e33;
   border-color:#4a6d92;
@@ -51,8 +49,6 @@ input[type="date"]:focus,input[type="month"]:focus{
   border-color:var(--cyan);
   box-shadow:0 0 0 2px rgba(84,200,245,.35);
 }
-/* ======== 修复结束 ======== */
-
 button{border:1px solid var(--line);background:#1b3552;color:var(--text);padding:9px 13px;border-radius:8px;cursor:pointer}
 button:hover{border-color:var(--cyan)}
 button:disabled{opacity:.35;cursor:not-allowed}
@@ -112,13 +108,13 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
   <div class="brand">FINANCE OS <small>PERSONAL FINANCIAL INTELLIGENCE</small></div>
   <div style="display:flex;gap:8px;align-items:center">
     <button id="privacyToggle" title="隐藏/显示金额">👁 隐藏金额</button>
-    <span class="pill">LOCAL MODE · 离线运行</span>
+    <span class="pill">LOCAL MODE · IndexedDB 超大容量</span>
   </div>
 </header>
 <main class="wrap">
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V2.4</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V2.5</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 周期账单</div>
   </div>
@@ -398,11 +394,13 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
   </div>
 </section>
 
-<footer>FINANCE OS · LOCAL FIRST · 数据存储于本机浏览器 · 请定期备份</footer>
+<footer>FINANCE OS · LOCAL FIRST · IndexedDB 引擎 · 请定期备份</footer>
 </main>
 
 <script>
 var KEY='finance_os_local_v1';
+var DB_NAME='FinanceOS_DB';
+var idb=null;
 var privacyMode=false;
 var editingLid=null, editingTxId=null, editingRepayId=null;
 var monthlyTouched=false;
@@ -464,11 +462,9 @@ function normTx(t){
     accountId:t.accountId||'',toAccountId:t.toAccountId||''
   };
 }
-function load(source){
-  var x=null;
-  if(source){x=source}else{
-    try{x=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){x=null}
-  }
+
+function processLoadedData(x){
+  db={accounts:[],transactions:[],assets:[],liabilities:[],repayments:[],adjustments:[],budgets:[],recurrings:[]};
   if(x&&typeof x==='object'){
     db.accounts=Array.isArray(x.accounts)?x.accounts:[];
     db.transactions=Array.isArray(x.transactions)?x.transactions:[];
@@ -515,27 +511,87 @@ function load(source){
   invalidateCaches();
 }
 
-/* ---------- 持久化（防抖写入） ---------- */
+/* ---------- 异步数据库层 (IndexedDB) ---------- */
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains('data')) {
+        database.createObjectStore('data');
+      }
+    };
+    req.onsuccess = (e) => {
+      idb = e.target.result;
+      resolve();
+    };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+function load(source) {
+  return new Promise((resolve) => {
+    if (source) {
+      // 用于恢复备份
+      processLoadedData(source);
+      resolve();
+      return;
+    }
+    // 正常启动加载
+    const tx = idb.transaction('data', 'readonly');
+    const store = tx.objectStore('data');
+    const getReq = store.get(KEY);
+    
+    getReq.onsuccess = () => {
+      let data = getReq.result;
+      if (!data) {
+        // 如果 IndexedDB 没数据，尝试从旧的 localStorage 迁移
+        try {
+          const legacyData = localStorage.getItem(KEY);
+          if (legacyData) {
+            data = JSON.parse(legacyData);
+            // 迁移存到 IndexedDB
+            const txWrite = idb.transaction('data', 'readwrite');
+            txWrite.objectStore('data').put(data, KEY);
+            // 成功后删除旧数据
+            localStorage.removeItem(KEY);
+            console.log('数据已成功从 localStorage 迁移至 IndexedDB');
+          }
+        } catch (err) {
+          console.warn('旧版数据迁移失败', err);
+        }
+      }
+      processLoadedData(data);
+      resolve();
+    };
+    getReq.onerror = () => resolve();
+  });
+}
+
 var _saveT=null;
 function flushSave(){
-  try{
-    localStorage.setItem(KEY,JSON.stringify(db));
-  }catch(e){
-    if(e.name==='QuotaExceededError'||e.code===22){
-      alert('❌ 存储空间已满！\n浏览器本地存储上限约为 5MB。\n请前往「数据备份」导出 JSON 并清理部分不需要的历史数据。');
-    }else{
-      alert('保存失败，系统错误：'+e.message);
-      console.error(e);
+  if (!idb) return;
+  const tx = idb.transaction('data', 'readwrite');
+  const store = tx.objectStore('data');
+  store.put(db, KEY);
+  tx.onerror = (e) => {
+    if (e.target.error && e.target.error.name === 'QuotaExceededError') {
+      alert('❌ 硬盘存储空间已满！请前往「数据备份」导出 JSON 并清理历史数据。');
     }
-  }
+  };
 }
+
 function save(){
   invalidateCaches();
   clearTimeout(_saveT);
-  _saveT=setTimeout(flushSave,200);
+  _saveT = setTimeout(flushSave, 200);
   render();
 }
-window.addEventListener('beforeunload',function(){clearTimeout(_saveT);flushSave();});
+
+window.addEventListener('beforeunload', function(){
+  clearTimeout(_saveT);
+  flushSave();
+});
 
 /* ---------- 计算与业务（全部走缓存） ---------- */
 function selectedMonth(){return $('month').value||todayLocal().slice(0,7)}
@@ -1253,7 +1309,7 @@ function delTx(id){
   if(!confirm('删除这条交易？账户余额会自动回退。'))return;
   db.transactions=db.transactions.filter(function(x){return x.id!==id});
   if(editingTxId===id)resetTxForm();
-  if(txPage > 1) txPage--; // 新增：删除最后一页时自动往前退一页
+  if(txPage > 1) txPage--;
   save();
 }
 function adjustAccount(id){
@@ -1791,9 +1847,13 @@ $('restoreJson').onclick=function(){
       var x=JSON.parse(String(reader.result||''));
       if(!x||!Array.isArray(x.transactions)||!Array.isArray(x.assets))throw new Error('bad');
       if(!confirm('恢复会覆盖当前数据，确定继续？'))return;
-      load(x);
-      save();
-      alert('恢复成功');
+      
+      // 恢复过程改为异步调用
+      load(x).then(() => {
+        save();
+        alert('恢复成功');
+      });
+      
     }catch(e){alert('备份文件格式不正确')}
   };
   reader.readAsText(f,'utf-8');
@@ -1814,13 +1874,20 @@ if(location.protocol==='file:'){
   document.querySelector('.wrap').insertBefore(tip,document.querySelector('.top'));
 }
 
-load();
-resetTxForm();
-cancelRepayEdit();
-render();
-setTimeout(runRecurrings,500);
+// 初始化数据库并加载数据
+initDB().then(() => {
+  return load();
+}).then(() => {
+  resetTxForm();
+  cancelRepayEdit();
+  render();
+  setTimeout(runRecurrings, 500);
+}).catch((err) => {
+  console.error('系统初始化失败', err);
+  alert('系统初始化失败，可能是浏览器不支持 IndexedDB。建议更换 Chrome 或 Edge 浏览器打开。');
+});
 
-// 新增：窗口缩放时自动重绘图表
+// 窗口缩放时自动重绘图表
 var _resizeT = null;
 window.addEventListener('resize', function() {
   clearTimeout(_resizeT);
