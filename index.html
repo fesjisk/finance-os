@@ -21,12 +21,16 @@ input,select,button,textarea{font:inherit}
 input,select,textarea{background:#0b1728;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;width:100%;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(84,200,245,.18)}
 input[readonly]{opacity:.65}
+
+/* ======== 修复日期框文字太暗的问题 ======== */
 input[type="date"],input[type="month"]{
   color-scheme:dark;
-  color:#ffffff;
+  color:#e7eef8 !important;
+  -webkit-text-fill-color:#e7eef8 !important; /* 强制覆盖浏览器原生暗色 */
+  opacity:1 !important;
   background:#0e1e33;
   border-color:#4a6d92;
-  font-weight:600;
+  font-weight:700;
   letter-spacing:.4px;
 }
 input[type="date"]::-webkit-calendar-picker-indicator,
@@ -47,6 +51,8 @@ input[type="date"]:focus,input[type="month"]:focus{
   border-color:var(--cyan);
   box-shadow:0 0 0 2px rgba(84,200,245,.35);
 }
+/* ======== 修复结束 ======== */
+
 button{border:1px solid var(--line);background:#1b3552;color:var(--text);padding:9px 13px;border-radius:8px;cursor:pointer}
 button:hover{border-color:var(--cyan)}
 button:disabled{opacity:.35;cursor:not-allowed}
@@ -112,7 +118,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
 <main class="wrap">
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V2.3</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V2.4</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 周期账单</div>
   </div>
@@ -144,19 +150,13 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
 <!-- 总览 -->
 <section id="overview" class="tabscreen active">
   <div class="grid">
-    <!-- 第一行：预算执行 (横条) | 消费结构 (环形) -->
     <div class="panel"><h2>本月预算执行 <span>BUDGET STATUS</span></h2><div id="budgetOverview" class="empty">尚未设置本月预算</div></div>
     <div class="panel"><h2>消费结构 <span>EXPENSE MIX</span></h2><canvas id="pie"></canvas><div id="pieLegend" class="muted"></div></div>
-    
-    <!-- 第二行：消费分类排行 (横条) | 资产构成 (环形) -->
     <div class="panel"><h2>消费分类排行 <span>EXPENSE RANKING</span></h2><div id="expenseBars" class="empty">暂无消费数据</div></div>
     <div class="panel"><h2>资产构成 <span>ASSET MIX</span></h2><canvas id="assetPie"></canvas><div id="assetLegend" class="muted"></div></div>
-
-    <!-- 第三行：账户资金分布 (横条) | 必要性分析 (横条) -->
     <div class="panel"><h2>账户资金分布 <span>WHERE THE MONEY IS</span></h2><div id="accountBars" class="empty">还没有可用账户</div></div>
     <div class="panel"><h2>必要性分析 <span>NECESSITY</span></h2><div id="necessity" class="empty">暂无本月消费数据</div></div>
   </div>
-  
   <div class="grid" style="margin-top:14px">
     <div class="panel"><h2>负债快照 <span>DEBT SNAPSHOT</span></h2><div id="debtSnapshot" class="empty">暂无负债记录</div></div>
     <div class="panel"><h2>本月还款日历 <span>DUE THIS MONTH</span></h2><div id="dueThisMonth" class="empty">本月没有还款计划</div></div>
@@ -171,21 +171,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <div class="field"><label>日期</label><input id="tDate" type="date"></div>
       <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
       <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
-        <option>餐饮食品</option>
-        <option>居住生活</option>
-        <option>交通出行</option>
-        <option>购物消费</option>
-        <option>通讯数码</option>
-        <option>娱乐休闲</option>
-        <option>游戏充值</option>
-        <option>教育成长</option>
-        <option>医疗健康</option>
-        <option>人情往来</option>
-        <option>金融支出</option>
-        <option>花呗还款</option>
-        <option>信用卡还款</option>
-        <option>工资收入</option>
-        <option>其他</option>
+        <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>其他</option>
       </select></div>
       <div class="field" id="wrapItem"><label id="tItemLabel">商品 / 服务</label><input id="tItem" placeholder="例如：洗衣液 1kg / 午餐"></div>
       <div class="field" id="wrapMerchant"><label>商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
@@ -206,21 +192,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
     <div class="formgrid" style="grid-template-columns:2fr 1fr">
       <div class="field"><label>搜索商品 / 商家</label><input id="searchTx" placeholder="输入关键词"></div>
       <div class="field"><label>分类筛选</label><select id="filterCat">
-        <option>全部</option>
-        <option>餐饮食品</option>
-        <option>居住生活</option>
-        <option>交通出行</option>
-        <option>购物消费</option>
-        <option>通讯数码</option>
-        <option>娱乐休闲</option>
-        <option>游戏充值</option>
-        <option>教育成长</option>
-        <option>医疗健康</option>
-        <option>人情往来</option>
-        <option>金融支出</option>
-        <option>花呗还款</option>
-        <option>信用卡还款</option>
-        <option>其他</option>
+        <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
       </select></div>
     </div>
     <div id="txTable"></div>
@@ -350,20 +322,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <div class="formgrid">
         <div class="field"><label>月份</label><input id="bMonth" type="month"></div>
         <div class="field"><label>分类</label><select id="bCategory">
-          <option>餐饮食品</option>
-          <option>居住生活</option>
-          <option>交通出行</option>
-          <option>购物消费</option>
-          <option>通讯数码</option>
-          <option>娱乐休闲</option>
-          <option>游戏充值</option>
-          <option>教育成长</option>
-          <option>医疗健康</option>
-          <option>人情往来</option>
-          <option>金融支出</option>
-          <option>花呗还款</option>
-          <option>信用卡还款</option>
-          <option>其他</option>
+          <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
         </select></div>
         <div class="field"><label>预算金额（元）</label><input id="bAmount" type="number" min="0" step=".01"></div>
       </div>
@@ -383,14 +342,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
         <div class="field"><label>类型</label><select id="recType"><option>支出</option><option>收入</option></select></div>
         <div class="field"><label>金额（元）</label><input id="recAmount" type="number" min="0" step=".01"></div>
         <div class="field"><label>分类</label><select id="recCategory">
-          <option>居住生活</option>
-          <option>通讯数码</option>
-          <option>娱乐休闲</option>
-          <option>游戏充值</option>
-          <option>花呗还款</option>
-          <option>信用卡还款</option>
-          <option>工资收入</option>
-          <option>其他</option>
+          <option>居住生活</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>其他</option>
         </select></div>
         <div class="field"><label>账户</label><select id="recAccount"></select></div>
         <div class="field"><label>频率</label><select id="recFreq"><option>每月</option><option>每周</option></select></div>
@@ -412,8 +364,9 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <input id="csvFile" type="file" accept=".csv,text/csv">
       <div class="actions"><button class="primary" id="importCsv">解析并导入 CSV</button><button id="downloadTemplate">下载 CSV 模板</button></div>
     </div>
-    <div class="panel"><h2>导入 Excel / 原始账单</h2>
-      <p class="muted">请先从微信支付、支付宝或银行导出 CSV；若是 XLSX，用 Excel / WPS 另存为 CSV 再导入。</p>
+    <div class="panel"><h2>Excel / 原始账单转换说明</h2>
+      <p class="muted">系统暂不支持直接解析 XLSX 文件。请先从微信支付、支付宝或银行导出账单。</p>
+      <p class="muted">如果下载的是 Excel 格式，请在 Excel 或 WPS 中点击「文件 -> 另存为」，将格式选为 <b>CSV (逗号分隔)</b>，然后再用左侧功能导入。</p>
       <p class="muted">导入后请检查退款、转账、重复记录和收支方向。</p>
     </div>
   </div>
@@ -906,7 +859,6 @@ function renderOverview(ts,ex,expense){
     }).join('');
   }
 
-  // ======== 资产构成环形图 ========
   var bm=balanceMap();
   var assetEntries=[];
   db.accounts.filter(function(a){return a.status==='active'}).forEach(function(a){
@@ -918,9 +870,7 @@ function renderOverview(ts,ex,expense){
   });
   assetEntries.sort(function(a,b){return b[1]-a[1]});
   drawDonut('assetPie','assetLegend',assetEntries,'暂无资产数据');
-  // ======== 资产构成环形图结束 ========
 
-  // ======== 消费结构环形图 & 消费分类横条图 ========
   var sorted=Object.keys(cats).map(function(k){return [k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
   drawDonut('pie','pieLegend',sorted,'暂无消费数据');
   
@@ -929,9 +879,7 @@ function renderOverview(ts,ex,expense){
     var cls=e[1]<0?' red':'';
     return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill'+cls+'" style="width:'+(100*Math.abs(e[1])/maxCat)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无本月消费数据</div>';
-  // ======== 消费结构结束 ========
 
-  // ======== 账户资金分布横条图 ========
   var accEntries=db.accounts.filter(function(a){return a.status==='active'}).map(function(a){return [a.name,bm[a.id]||0]}).filter(function(e){return Math.abs(e[1])>0.005});
   accEntries.sort(function(a,b){return b[1]-a[1]});
   var maxAcc=Math.max.apply(null,[1].concat(accEntries.map(function(e){return Math.abs(e[1])})));
@@ -939,9 +887,7 @@ function renderOverview(ts,ex,expense){
     var cls=e[1]<0?' red':'';
     return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill'+cls+'" style="width:'+(100*Math.abs(e[1])/maxAcc)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">还没有活跃账户</div>';
-  // ======== 账户资金分布结束 ========
 
-  // ======== 必要性分析 ========
   var nec=sum(ex.filter(function(t){return t.necessity==='必要'}));
   var unnec=sum(ex.filter(function(t){return t.necessity==='非必要'}));
   var unknown=sum(ex.filter(function(t){return t.necessity==='待判断'}));
@@ -949,7 +895,6 @@ function renderOverview(ts,ex,expense){
   $('necessity').innerHTML=ex.length?[['必要',nec],['非必要',unnec],['待判断',unknown]].map(function(e){
     return '<div class="barrow"><span>'+e[0]+'</span><div class="track"><div class="fill" style="width:'+(necTotal?100*e[1]/necTotal:0)+'%"></div></div><b>'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无本月消费数据</div>';
-  // ======== 必要性分析结束 ========
 
   var names=accountNameMap();
   $('recent').innerHTML=table(sortedTxDesc().slice(0,8),[
@@ -1308,6 +1253,7 @@ function delTx(id){
   if(!confirm('删除这条交易？账户余额会自动回退。'))return;
   db.transactions=db.transactions.filter(function(x){return x.id!==id});
   if(editingTxId===id)resetTxForm();
+  if(txPage > 1) txPage--; // 新增：删除最后一页时自动往前退一页
   save();
 }
 function adjustAccount(id){
@@ -1873,6 +1819,18 @@ resetTxForm();
 cancelRepayEdit();
 render();
 setTimeout(runRecurrings,500);
+
+// 新增：窗口缩放时自动重绘图表
+var _resizeT = null;
+window.addEventListener('resize', function() {
+  clearTimeout(_resizeT);
+  _resizeT = setTimeout(function() {
+    var tab = currentTab();
+    if(tab === 'overview' || tab === 'liabilities' || tab === 'analysis') {
+      render();
+    }
+  }, 200);
+});
 </script>
 </body>
 </html>
