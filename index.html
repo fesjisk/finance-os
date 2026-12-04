@@ -67,6 +67,8 @@ nav button.active{background:#173958;color:#dff5ff;border-color:#27658c}
 .panel h2{font-size:15px;margin:0 0 14px}
 .panel h2 span{color:var(--cyan);font-size:10px;letter-spacing:1px;margin-left:8px}
 .barrow{display:grid;grid-template-columns:110px 1fr 110px;gap:10px;align-items:center;margin:12px 0}
+.barrow.clickable{cursor:pointer;border-radius:8px;padding:4px 6px;margin:6px -6px;transition:background .15s,box-shadow .15s}
+.barrow.clickable:hover{background:rgba(84,200,245,.1);box-shadow:inset 0 0 0 1px rgba(84,200,245,.35)}
 .track{height:9px;background:#26374d;border-radius:20px;overflow:hidden;position:relative}
 .fill{height:100%;background:linear-gradient(90deg,#148fca,#61d2f3);border-radius:20px}
 .fill.red{background:linear-gradient(90deg,#c23b52,#ff7187)}
@@ -97,6 +99,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cal-item{background:#0b1728;border:1px solid var(--line);border-radius:9px;padding:10px}
 .cal-item.paid{border-color:#2d6b52}
 canvas{width:100%;height:230px;display:block}
+#txTable{scroll-margin-top:90px}
 footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
 @media(max-width:1300px){.cards{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.grid,.two{grid-template-columns:1fr}.wrap{padding:15px}.formgrid{grid-template-columns:repeat(2,1fr)}header{padding:0 15px}}
@@ -151,7 +154,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
     <div class="panel"><h2>消费分类排行 <span>EXPENSE RANKING</span></h2><div id="expenseBars" class="empty">暂无消费数据</div></div>
     <div class="panel"><h2>资产构成 <span>ASSET MIX</span></h2><canvas id="assetPie"></canvas><div id="assetLegend" class="muted"></div></div>
     <div class="panel"><h2>账户资金分布 <span>WHERE THE MONEY IS</span></h2><div id="accountBars" class="empty">还没有可用账户</div></div>
-    <div class="panel"><h2>必要性分析 <span>NECESSITY</span></h2><div id="necessity" class="empty">暂无本月消费数据</div></div>
+    <div class="panel"><h2>必要性分析 <span>NECESSITY · 点击条目查看明细</span></h2><div id="necessity" class="empty">暂无本月消费数据</div></div>
   </div>
   <div class="grid" style="margin-top:14px">
     <div class="panel"><h2>负债快照 <span>DEBT SNAPSHOT</span></h2><div id="debtSnapshot" class="empty">暂无负债记录</div></div>
@@ -185,12 +188,16 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
     </div>
   </div>
   <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span></h2>
-    <div class="formgrid" style="grid-template-columns:2fr 1fr">
+    <div class="formgrid" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr">
       <div class="field"><label>搜索商品 / 商家</label><input id="searchTx" placeholder="输入关键词"></div>
       <div class="field"><label>分类筛选</label><select id="filterCat">
         <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
       </select></div>
+      <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
+      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
+      <div class="field"><label>月份</label><input id="filterMonth" type="month"></div>
     </div>
+    <div id="txFilterHint" class="notice hidden" style="margin-bottom:10px"></div>
     <div id="txTable"></div>
   </div>
 </section>
@@ -949,7 +956,10 @@ function renderOverview(ts,ex,expense){
   var unknown=sum(ex.filter(function(t){return t.necessity==='待判断'}));
   var necTotal=round(nec+unnec+unknown);
   $('necessity').innerHTML=ex.length?[['必要',nec],['非必要',unnec],['待判断',unknown]].map(function(e){
-    return '<div class="barrow"><span>'+e[0]+'</span><div class="track"><div class="fill" style="width:'+(necTotal?100*e[1]/necTotal:0)+'%"></div></div><b>'+money(e[1])+'</b></div>';
+    return '<div class="barrow clickable" data-act="jumpNeed" data-need="'+esc(e[0])+'" title="点击查看本月「'+esc(e[0])+'」交易明细">'+
+      '<span>'+e[0]+'</span>'+
+      '<div class="track"><div class="fill" style="width:'+(necTotal?100*e[1]/necTotal:0)+'%"></div></div>'+
+      '<b>'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无本月消费数据</div>';
 
   var names=accountNameMap();
@@ -974,18 +984,55 @@ function renderOverview(ts,ex,expense){
   }).join('')+'</div>':'<div class="empty">本月没有还款计划</div>';
 }
 
-/* ---------- 交易明细（分页 + 缓存排序） ---------- */
+/* ---------- 交易明细（分页 + 缓存排序 + 多条件筛选） ---------- */
 var TX_PAGE=100;
 var txPage=1;
+
+function necessityTag(n){
+  if(n==='必要')return '<span class="tag ok">必要</span>';
+  if(n==='非必要')return '<span class="tag bad">非必要</span>';
+  return '<span class="tag off">待判断</span>';
+}
+
+function jumpToNecessity(need){
+  switchTab('transactions');
+  $('searchTx').value='';
+  $('filterCat').value='全部';
+  $('filterNeed').value=need;
+  $('filterType').value='支出';
+  $('filterMonth').value=selectedMonth();
+  txPage=1;
+  renderTx();
+  setTimeout(function(){
+    var el=$('txTable');
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  },320);
+}
+
+function clearTxFilter(){
+  $('searchTx').value='';
+  $('filterCat').value='全部';
+  $('filterNeed').value='全部';
+  $('filterType').value='全部';
+  $('filterMonth').value='';
+  txPage=1;
+  renderTx();
+}
 
 function renderTx(){
   var q=($('searchTx').value||'').trim().toLowerCase();
   var fc=$('filterCat').value;
+  var fn=$('filterNeed').value;
+  var ft=$('filterType').value;
+  var fm=$('filterMonth').value;
   var all=sortedTxDesc();
   var list;
-  if(q||fc!=='全部'){
+  if(q||fc!=='全部'||fn!=='全部'||ft!=='全部'||fm){
     list=all.filter(function(t){
       if(fc!=='全部'&&t.category!==fc)return false;
+      if(fn!=='全部'&&t.necessity!==fn)return false;
+      if(ft!=='全部'&&t.type!==ft)return false;
+      if(fm&&String(t.date||'').slice(0,7)!==fm)return false;
       if(!q)return true;
       return ((t.item||'')+' '+(t.merchant||'')+' '+(t.category||'')).toLowerCase().indexOf(q)>=0;
     });
@@ -1005,6 +1052,7 @@ function renderTx(){
     [function(r){return esc(r.item||'—')},'说明 / 商品'],
     [function(r){return esc(r.merchant||'—')},'商家'],
     [function(r){return esc(r.category||'—')},'分类'],
+    [function(r){return necessityTag(r.necessity)},'必要性'],
     [function(r){
       if(r.type==='转账')return esc((names[r.accountId]||'—')+' → '+(names[r.toAccountId]||'—'));
       return esc(names[r.accountId]||'—');
@@ -1021,6 +1069,23 @@ function renderTx(){
       '</div>';
   }
   $('txTable').innerHTML=html;
+
+  var hp=[];
+  if(fm)hp.push(fm);
+  if(ft!=='全部')hp.push(ft);
+  if(fn!=='全部')hp.push(fn);
+  if(fc!=='全部')hp.push(fc);
+  if(q)hp.push('“'+q+'”');
+  var hintEl=$('txFilterHint');
+  if(hintEl){
+    if(hp.length){
+      hintEl.classList.remove('hidden');
+      hintEl.innerHTML='当前筛选：'+hp.map(esc).join(' · ')+' <button data-act="clearTxFilter" style="padding:2px 8px;margin-left:8px;vertical-align:middle">清除筛选 ✕</button>';
+    }else{
+      hintEl.classList.add('hidden');
+      hintEl.innerHTML='';
+    }
+  }
 }
 
 function renderAccounts(){
@@ -1635,9 +1700,11 @@ document.addEventListener('click',function(e){
     delAsset:delAsset,
     editLiability:editLiability,delLiability:delLiability,
     editRepay:editRepay,delRepay:delRepay,
-    delBudget:delBudget,delRecurring:delRecurring
+    delBudget:delBudget,delRecurring:delRecurring,
+    jumpNeed:function(_,elem){jumpToNecessity(elem.dataset.need)},
+    clearTxFilter:clearTxFilter
   };
-  if(map[act])map[act](id);
+  if(map[act])map[act](id,el);
 });
 
 $('privacyToggle').onclick=function(){
@@ -1659,6 +1726,9 @@ $('searchTx').oninput=function(){
   _searchT=setTimeout(function(){txPage=1;renderTx()},200);
 };
 $('filterCat').onchange=function(){txPage=1;renderTx()};
+$('filterNeed').onchange=function(){txPage=1;renderTx()};
+$('filterType').onchange=function(){txPage=1;renderTx()};
+$('filterMonth').onchange=function(){txPage=1;renderTx()};
 $('tType').onchange=updateTxFormFields;
 
 $('addTx').onclick=function(){
