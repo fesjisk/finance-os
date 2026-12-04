@@ -1479,10 +1479,37 @@ function calcMonthly(){
   var m;
   if(rate>0&&$('lMethod').value==='等额本息'){
     m=p*rate*Math.pow(1+rate,t)/(Math.pow(1+rate,t)-1);
+  }else if(rate>0&&$('lMethod').value==='等额本金'){
+    m=p/t + p*rate; // 参考首月还款额
   }else{
     m=p/t;
   }
   $('lMonthly').value=m.toFixed(2);
+}
+
+function calcPeriodsFromMonthly(){
+  var p=num($('lPrincipal').value,0);
+  var m=num($('lMonthly').value,0);
+  var rate=num($('lRate').value,0)/100/12;
+  var method=$('lMethod').value;
+
+  if(p>0 && m>0){
+    var t=0;
+    if(method==='等额本息' && rate>0){
+      var val=1-(p*rate/m);
+      if(val>0){
+        t=-Math.log(val)/Math.log(1+rate);
+      }else{
+        t=0;
+      }
+    }else{
+      t=p/m;
+    }
+    
+    if(t>0 && isFinite(t)){
+      $('lTotal').value = Math.ceil(t);
+    }
+  }
 }
 
 function resetLiabilityForm(){
@@ -1818,10 +1845,21 @@ $('rLiability').onchange=syncRepayHint;
 
 /* 本金 / 期数 / 利率 / 方式 联动估算每期还款 */
 ['lPrincipal','lTotal','lRate'].forEach(function(id){
-  $(id).addEventListener('input',function(){if(!monthlyTouched)calcMonthly();});
+  $(id).addEventListener('input',function(){
+    monthlyTouched=false;
+    calcMonthly();
+  });
 });
-$('lMethod').addEventListener('change',function(){if(!monthlyTouched)calcMonthly();});
-$('lMonthly').addEventListener('input',function(){monthlyTouched=true;});
+$('lMethod').addEventListener('change',function(){
+  monthlyTouched=false;
+  calcMonthly();
+});
+
+/* 每期还款额反向推导总期数 */
+$('lMonthly').addEventListener('input',function(){
+  monthlyTouched=true;
+  calcPeriodsFromMonthly();
+});
 
 $('saveBudget').onclick=function(){
   var m=$('bMonth').value,cat=$('bCategory').value,amt=num($('bAmount').value,0);
