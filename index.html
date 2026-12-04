@@ -170,7 +170,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <div class="field"><label>日期</label><input id="tDate" type="date"></div>
       <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
       <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
-        <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>其他</option>
+        <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>内部账户划转</option><option>其他</option>
       </select></div>
       <div class="field" id="wrapItem"><label id="tItemLabel">商品 / 服务</label><input id="tItem" placeholder="例如：洗衣液 1kg / 午餐"></div>
       <div class="field" id="wrapMerchant"><label>商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
@@ -191,7 +191,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
     <div class="formgrid" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr">
       <div class="field"><label>搜索商品 / 商家</label><input id="searchTx" placeholder="输入关键词"></div>
       <div class="field"><label>分类筛选</label><select id="filterCat">
-        <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
+        <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>内部账户划转</option><option>其他</option>
       </select></div>
       <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
       <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
@@ -444,6 +444,8 @@ function todayLocal(){var d=new Date();return fmtDateObj(d)}
 function fmtDateObj(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 
 /* ---------- 模型 ---------- */
+var TRANSFER_CATEGORY='内部账户划转';
+var _txCategoryMigrated=false;
 function normAccount(a){
   a=a||{};
   return {id:safeId(a.id),name:a.name||'未命名账户',type:a.type||'其他',initialBalance:num(a.initialBalance,0),note:a.note||'',status:a.status||'active'};
@@ -462,8 +464,11 @@ function normLiability(l){
 }
 function normTx(t){
   t=t||{};
+  var txType=t.type||'支出';
+  var txCategory=t.category||'其他';
+  if(txType==='转账')txCategory=TRANSFER_CATEGORY;
   return {
-    id:safeId(t.id),date:t.date||todayLocal(),type:t.type||'支出',category:t.category||'其他',
+    id:safeId(t.id),date:t.date||todayLocal(),type:txType,category:txCategory,
     item:t.item||'',merchant:t.merchant||'',amount:num(t.amount,0),
     qty:num(t.qty,1),payment:t.payment||'其他',necessity:t.necessity||'待判断',
     accountId:t.accountId||'',toAccountId:t.toAccountId||''
@@ -471,6 +476,7 @@ function normTx(t){
 }
 
 function processLoadedData(x){
+  _txCategoryMigrated=false;
   db={accounts:[],transactions:[],assets:[],liabilities:[],repayments:[],adjustments:[],budgets:[],recurrings:[]};
   if(x&&typeof x==='object'){
     db.accounts=Array.isArray(x.accounts)?x.accounts:[];
@@ -488,7 +494,9 @@ function processLoadedData(x){
     db.assets=db.assets.filter(function(a){return !(a&&a.type==='负债')});
   }
   db.accounts=db.accounts.map(normAccount);
+  var _beforeTx=db.transactions;
   db.transactions=db.transactions.map(normTx);
+  if(_beforeTx.some(function(t){return t&&t.type==='转账'&&t.category!==TRANSFER_CATEGORY;}))_txCategoryMigrated=true;
   db.assets=db.assets.map(function(a){
     a=a||{};
     return {id:safeId(a.id),name:a.name||'未命名资产',type:a.type||'其他',org:a.org||'',note:a.note||'',amount:num(a.amount,0)};
@@ -1029,7 +1037,10 @@ function renderTx(){
   var list;
   if(q||fc!=='全部'||fn!=='全部'||ft!=='全部'||fm){
     list=all.filter(function(t){
-      if(fc!=='全部'&&t.category!==fc)return false;
+      if(fc!=='全部'){
+        if(fc===TRANSFER_CATEGORY){if(t.type!=='转账')return false;}
+        else if(t.category!==fc)return false;
+      }
       if(fn!=='全部'&&t.necessity!==fn)return false;
       if(ft!=='全部'&&t.type!==ft)return false;
       if(fm&&String(t.date||'').slice(0,7)!==fm)return false;
@@ -1051,7 +1062,7 @@ function renderTx(){
     ['date','日期'],['type','类型'],
     [function(r){return esc(r.item||'—')},'说明 / 商品'],
     [function(r){return esc(r.merchant||'—')},'商家'],
-    [function(r){return esc(r.category||'—')},'分类'],
+    [function(r){return esc(r.type==='转账'?TRANSFER_CATEGORY:(r.category||'—'))},'分类'],
     [function(r){return necessityTag(r.necessity)},'必要性'],
     [function(r){
       if(r.type==='转账')return esc((names[r.accountId]||'—')+' → '+(names[r.toAccountId]||'—'));
@@ -1301,6 +1312,15 @@ function updateTxFormFields(){
   var isTrans=type==='转账';
 
   $('wrapCategory').classList.toggle('hidden',isTrans);
+  var expenseCats=['餐饮食品','居住生活','交通出行','购物消费','通讯数码','娱乐休闲','游戏充值','教育成长','医疗健康','人情往来','金融支出','花呗还款','信用卡还款','其他'];
+  var incomeCats=['工资收入','其他'];
+  if(isTrans){
+    $('tCategory').value=TRANSFER_CATEGORY;
+  }else if(isInc){
+    if(incomeCats.indexOf($('tCategory').value)<0)$('tCategory').value='工资收入';
+  }else{
+    if(expenseCats.indexOf($('tCategory').value)<0)$('tCategory').value='餐饮食品';
+  }
   $('wrapItem').classList.toggle('hidden',isTrans);
   $('tItemLabel').textContent=isInc?'收入说明（选填）':(isTrans?'转账备注':'商品 / 服务');
   $('tItem').placeholder=isInc?'如：工资、奖金、红包':(isTrans?'如：提现':'例如：洗衣液 1kg / 午餐');
@@ -1332,7 +1352,7 @@ function editTx(id){
   updateTxFormFields();
 
   var cats=[];for(var i=0;i<$('tCategory').options.length;i++)cats.push($('tCategory').options[i].value);
-  $('tCategory').value=cats.indexOf(t.category)>=0?t.category:'其他';
+  $('tCategory').value=t.type==='转账'?TRANSFER_CATEGORY:(cats.indexOf(t.category)>=0?t.category:'其他');
   $('tItem').value=t.item||'';
   $('tMerchant').value=t.merchant||'';
   $('tAmount').value=t.amount;
@@ -1751,7 +1771,7 @@ $('addTx').onclick=function(){
   }
 
   var data={
-    date:$('tDate').value||todayLocal(),type:type,category:$('tCategory').value,
+    date:$('tDate').value||todayLocal(),type:type,category:type==='转账'?TRANSFER_CATEGORY:$('tCategory').value,
     item:item,merchant:$('tMerchant').value.trim(),amount:amount,
     qty:num($('tQty').value,1)||1,payment:$('tPayment').value,necessity:$('tNeed').value,
     accountId:$('tAccount').value,toAccountId:type==='转账'?$('tToAccount').value:''
@@ -1829,7 +1849,7 @@ $('saveRecurring').onclick=function(){
 };
 
 $('downloadTemplate').onclick=function(){
-  download('finance_os_template.csv','\uFEFF日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名\n2026-12-01,支出,餐饮食品,"午餐,套餐",某餐厅,25,1,微信支付,必要,微信\n2026-12-01,收入,工资收入,工资,公司,2000,1,银行卡,必要,招行卡\n','text/csv;charset=utf-8');
+  download('finance_os_template.csv','\uFEFF日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名\n2026-12-01,支出,餐饮食品,"午餐,套餐",某餐厅,25,1,微信支付,必要,微信\n2026-12-01,收入,工资收入,工资,公司,2000,1,银行卡,必要,招行卡\n2026-12-01,转账,内部账户划转,账户互转,—,500,1,银行卡,必要,招行卡\n','text/csv;charset=utf-8');
 };
 
 /* 导入：O(n+m) 去重 */
@@ -1849,7 +1869,7 @@ $('importCsv').onclick=function(){
       existKeys.add(t.date+'|'+t.type+'|'+t.amount+'|'+t.item+'|'+t.merchant);
     });
 
-    var rows=[],dupCount=0,missing={};
+    var rows=[],dupCount=0,missing={},transferCount=0;
     for(var i=1;i<lines.length;i++){
       var a=parseCSVLine(lines[i]).map(function(x){return x.trim()});
       if(!/^\d{4}-\d{2}-\d{2}$/.test(a[0]))continue;
@@ -1867,6 +1887,7 @@ $('importCsv').onclick=function(){
       var key=row.date+'|'+row.type+'|'+row.amount+'|'+row.item+'|'+row.merchant;
       if(existKeys.has(key)){dupCount++;continue}
       existKeys.add(key);
+      if(row.type==='转账')transferCount++;
       rows.push(row);
     }
 
@@ -1889,7 +1910,7 @@ $('importCsv').onclick=function(){
     if(!confirm(msg+'。继续？'))return;
     db.transactions=db.transactions.concat(rows);
     save();
-    alert('导入完成：新增 '+rows.length+' 条'+(dupCount?'，跳过重复 '+dupCount+' 条':''));
+    alert('导入完成：新增 '+rows.length+' 条'+(dupCount?'，跳过重复 '+dupCount+' 条':'')+(transferCount?('；其中 '+transferCount+' 条转账缺少转入账户，请在交易列表点「编辑」补全'):''));
   };
   reader.readAsText(f,'utf-8');
 };
@@ -1903,7 +1924,7 @@ $('exportCsv').onclick=function(){
   var lines=[header.join(',')];
   var names=accountNameMap();
   sortedTxDesc().forEach(function(t){
-    lines.push([t.date,t.type,t.category,t.item,t.merchant,t.amount,t.qty,t.payment,t.necessity,names[t.accountId]||''].map(csvEscape).join(','));
+    lines.push([t.date,t.type,t.type==='转账'?TRANSFER_CATEGORY:t.category,t.item,t.merchant,t.amount,t.qty,t.payment,t.necessity,names[t.accountId]||''].map(csvEscape).join(','));
   });
   download('finance_os_transactions_'+todayLocal()+'.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');
 };
@@ -1950,6 +1971,7 @@ initDB().then(() => {
 }).then(() => {
   resetTxForm();
   cancelRepayEdit();
+  if(_txCategoryMigrated)save();
   render();
   setTimeout(runRecurrings, 500);
 }).catch((err) => {
