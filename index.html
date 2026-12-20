@@ -123,7 +123,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
 <div class="cards">
   <div class="card"><div class="label">本月收入</div><div class="value green" id="income">¥0.00</div><div class="muted">INCOME</div></div>
   <div class="card"><div class="label">本月净消费</div><div class="value red" id="expense">¥0.00</div><div class="muted">EXPENSE (NET)</div></div>
-  <div class="card"><div class="label">本月现金流结余</div><div class="value cyan" id="cashflow">¥0.00</div><div class="muted">NET CASH FLOW</div></div>
+  <div class="card"><div class="label">本月现金流结余</div><div class="value cyan" id="cashflow">¥0.00</div><div class="muted">NET CASH FLOW<span id="borrowNote" class="mini" style="display:block"></span></div></div>
   <div class="card"><div class="label">总资产</div><div class="value green" id="assetCard">¥0.00</div><div class="muted">TOTAL ASSETS</div></div>
   <div class="card"><div class="label">总负债</div><div class="value red" id="debtCard">¥0.00</div><div class="muted">TOTAL LIABILITIES</div></div>
   <div class="card"><div class="label">当前净资产</div><div class="value cyan" id="networth">¥0.00</div><div class="muted">NET WORTH</div></div>
@@ -164,12 +164,12 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
   <div class="panel"><h2 id="txFormTitle">新增交易 <span>MANUAL ENTRY</span></h2>
     <div class="formgrid">
       <div class="field"><label>日期</label><input id="tDate" type="date"></div>
-      <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
+      <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
       <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
         <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>内部账户划转</option><option>其他</option>
       </select></div>
       <div class="field" id="wrapItem"><label id="tItemLabel">商品 / 服务</label><input id="tItem" placeholder="例如：洗衣液 1kg / 午餐"></div>
-      <div class="field" id="wrapMerchant"><label>商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
+      <div class="field" id="wrapMerchant"><label id="tMerchantLabel">商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
       <div class="field"><label>金额（元）</label><input id="tAmount" type="number" min="0" step=".01" placeholder="0.00"></div>
       <div class="field" id="wrapQty"><label>数量</label><input id="tQty" type="number" min="0.01" step=".01" value="1"></div>
       <div class="field" id="wrapPayment"><label>支付方式</label><select id="tPayment"><option>微信支付</option><option>支付宝</option><option>银行卡</option><option>现金</option><option>其他</option></select></div>
@@ -184,6 +184,9 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       </div>
       <div class="field hidden" id="wrapCreditLiability"><label>信用负债项目</label><select id="tCreditLiability"></select></div>
       <div class="field hidden" id="wrapCreditDue"><label>预计扣款 / 还款日</label><input id="tCreditDue" type="date"></div>
+      <div class="field hidden" id="wrapBorrowRate"><label>年利率（%，选填）</label><input id="tBorrowRate" type="number" min="0" step=".01"></div>
+      <div class="field hidden" id="wrapBorrowMonthly"><label>每期还款额（元，选填）</label><input id="tBorrowMonthly" type="number" min="0" step=".01"></div>
+      <div class="field hidden" id="wrapBorrowDue"><label>还款日（1-31，选填）</label><input id="tBorrowDue" type="number" min="1" max="31"></div>
     </div>
     <div class="actions">
       <button class="primary" id="addTx">＋ 保存交易</button>
@@ -198,7 +201,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
         <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>内部账户划转</option><option>其他</option>
       </select></div>
       <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
-      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>转账</option><option>退款</option></select></div>
+      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
       <div class="field"><label>月份</label><input id="filterMonth" type="month"></div>
     </div>
     <div id="txFilterHint" class="notice hidden" style="margin-bottom:10px"></div>
@@ -305,7 +308,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <div id="debtForecast"></div>
     </div>
   </div>
-  <div class="panel" style="margin-top:14px">
+  <div class="panel" id="repayPanel" style="margin-top:14px">
     <h2>登记还款 <span>REPAYMENT</span></h2>
     <div class="formgrid">
       <div class="field"><label>负债项目</label><select id="rLiability"></select></div>
@@ -317,12 +320,19 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
       <div class="field"><label>备注</label><input id="rNote" placeholder="可选"></div>
     </div>
     <div class="actions">
-      <label class="mini"><input type="checkbox" id="rCountPeriod" checked style="margin-right:6px">计为一期</label>
+      <label class="mini"><input type="checkbox" id="rCountPeriod" checked style="margin-right:6px">计入期数</label>
+      <label class="mini" id="rPeriodsWrap">本次还款期数 <input type="number" id="rPeriods" min="1" step="1" value="1" style="width:64px;display:inline-block"></label>
       <label class="mini"><input type="checkbox" id="rAsExpense" style="margin-right:6px">还款记为支出</label>
       <button class="primary" id="addRepay">确认还款</button>
+      <button id="repayAllBtn" class="warn">一键还清</button>
       <button id="cancelRepayEdit" class="hidden">取消修改</button>
       <span class="mini" id="rHint"></span>
     </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h2>还款计划表 <span>AMORTIZATION SCHEDULE</span></h2>
+    <div class="field" style="max-width:440px;margin-bottom:12px"><label>选择负债（需已填本金 / 年利率 / 总期数）</label><select id="planLiability"></select></div>
+    <div id="scheduleTable" class="empty">暂无计划</div>
   </div>
   <div class="panel" style="margin-top:14px"><h2>负债明细 <span>LIABILITY DATABASE</span></h2><div id="liabilityTable"></div></div>
   <div class="panel" style="margin-top:14px"><h2>还款记录 <span>REPAYMENT LOG</span></h2><div id="repayTable"></div></div>
@@ -525,6 +535,13 @@ function money(n){
   if(privacyMode)return '¥****';
   return '¥'+Number(n||0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
+function moneyByType(r){
+  var t=r.type||'支出';
+  if(t==='收入'||t==='退款')return '<span class="green">+'+money(r.amount)+'</span>';
+  if(t==='借款')return '<span class="cyan">+'+money(r.amount)+'</span>';
+  if(t==='转账')return '<span class="muted">'+money(r.amount)+'</span>';
+  return '<span class="red">-'+money(r.amount)+'</span>';
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function safeId(x){return (typeof x==='string'&&/^[A-Za-z0-9_-]{4,}$/.test(x))?x:uid()}
 function todayLocal(){return fmtDateObj(new Date())}
@@ -560,6 +577,9 @@ function bindMoneyInputs(){
 
 /* ---------- 数据模型 ---------- */
 var TRANSFER_CATEGORY='内部账户划转';
+var EXPENSE_CATS=['餐饮食品','居住生活','交通出行','购物消费','通讯数码','娱乐休闲','游戏充值','教育成长','医疗健康','人情往来','金融支出','花呗还款','信用卡还款','其他'];
+var INCOME_CATS=['工资收入','其他'];
+var BORROW_CATS=['消费贷','平台贷','房贷','车贷','亲友借款','信用卡','其他'];
 function normAccount(a){
   a=a||{};
   return {id:safeId(a.id),name:a.name||'未命名账户',type:a.type||'其他',initialBalance:num(a.initialBalance,0),note:a.note||'',status:a.status||'active'};
@@ -573,7 +593,7 @@ function normLiability(l){
     repayMethod:l.repayMethod||'等额本息',billDay:l.billDay||'',dueDay:l.dueDay||'',
     totalPeriods:num(l.totalPeriods,0),paidPeriods:num(l.paidPeriods,0),
     monthlyPayment:num(l.monthlyPayment,0),startDate:l.startDate||'',endDate:l.endDate||'',
-    repayAsExpense:l.repayAsExpense!==false,note:l.note||''
+    repayAsExpense:l.repayAsExpense!==false,note:l.note||'',borrowTxId:l.borrowTxId||''
   };
 }
 function normTx(t){
@@ -585,7 +605,7 @@ function normTx(t){
     id:safeId(t.id),date:t.date||todayLocal(),type:txType,category:txCategory,
     item:t.item||'',merchant:t.merchant||'',amount:num(t.amount,0),
     qty:num(t.qty,1),payment:t.payment||'其他',necessity:t.necessity||'待判断',
-    accountId:t.accountId||'',toAccountId:t.toAccountId||'',
+    accountId:t.accountId||'',toAccountId:t.toAccountId||'',borrowLiabilityId:t.borrowLiabilityId||'',
     creditLiabilityId:t.creditLiabilityId||'',creditStatus:t.creditStatus||'',
     creditDueDate:t.creditDueDate||'',creditRepaymentId:t.creditRepaymentId||'',
     creditRepaidDate:t.creditRepaidDate||'',creditRepaidAmount:num(t.creditRepaidAmount,0),
@@ -628,7 +648,7 @@ function processLoadedData(x){
     return {id:safeId(r.id),liabilityId:r.liabilityId||'',date:r.date||todayLocal(),amount:num(r.amount,0),
       principal:num(r.principal,0),interest:num(r.interest,0),
       actualDeducted:(r.actualDeducted!==undefined?num(r.actualDeducted,0):num(r.principal,0)),
-      countPeriod:!!r.countPeriod,asExpense:!!r.asExpense,txId:r.txId||'',note:r.note||'',
+      countPeriod:!!r.countPeriod,periods:num(r.periods,0),asExpense:!!r.asExpense,txId:r.txId||'',note:r.note||'',
       creditRepay:!!r.creditRepay,creditTxIds:Array.isArray(r.creditTxIds)?r.creditTxIds.filter(Boolean):(r.creditTxId?[r.creditTxId]:[]),
       creditAllocations:Array.isArray(r.creditAllocations)?r.creditAllocations.filter(function(a){return a&&a.txId}):[]};
   });
@@ -743,7 +763,7 @@ function balanceMap(){
   var m={};
   db.accounts.forEach(function(a){m[a.id]=num(a.initialBalance)});
   db.transactions.forEach(function(t){
-    if(t.type==='收入'||t.type==='退款'){if(m[t.accountId]!=null)m[t.accountId]+=num(t.amount)}
+    if(t.type==='收入'||t.type==='退款'||t.type==='借款'){if(m[t.accountId]!=null)m[t.accountId]+=num(t.amount)}
     else if(t.type==='支出'){if(m[t.accountId]!=null)m[t.accountId]-=num(t.amount)}
     else if(t.type==='转账'){
       if(m[t.accountId]!=null)m[t.accountId]-=num(t.amount);
@@ -990,11 +1010,14 @@ function renderNow(){
   var ex=ts.filter(function(t){return t.type==='支出'});
   var expense=monthNetExpense(ts);
   var income=sum(ts.filter(function(t){return t.type==='收入'}));
+  var borrow=sum(ts.filter(function(t){return t.type==='借款'}));
   var assets=totalAssets(),debt=totalDebt(),net=round(assets-debt);
   $('income').textContent=money(income);
   $('expense').textContent=money(expense);
-  $('cashflow').textContent=money(income-expense);
-  $('cashflow').className='value '+(income-expense>=0?'cyan':'red');
+  var cf=round(income+borrow-expense);
+  $('cashflow').textContent=money(cf);
+  $('cashflow').className='value '+(cf>=0?'cyan':'red');
+  var bn=$('borrowNote');if(bn)bn.textContent=borrow>0.005?'（含借款流入 '+money(borrow)+'）':'';
   $('assetCard').textContent=money(assets);
   $('debtCard').textContent=money(debt);
   $('networth').textContent=money(net);
@@ -1039,7 +1062,7 @@ function renderOverview(ts,ex,expense){
   var maxCat=Math.max.apply(null,[1].concat(sorted.map(function(e){return Math.abs(e[1])})));
   $('expenseBars').innerHTML=sorted.length?sorted.map(function(e){
     var cls=e[1]<0?' red':'';
-    return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill'+cls+'" style="width:'+(100*Math.abs(e[1])/maxCat)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
+    return '<div class="barrow clickable" data-act="jumpCat" data-cat="'+esc(e[0])+'" title="点击查看本月「'+esc(e[0])+'」交易明细"><span>'+esc(e[0])+'</span><div class="track"><div class="fill'+cls+'" style="width:'+(100*Math.abs(e[1])/maxCat)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无本月消费数据</div>';
 
   var accEntries=db.accounts.filter(function(a){return a.status==='active'}).map(function(a){return [a.name,bm[a.id]||0]}).filter(function(e){return Math.abs(e[1])>0.005});
@@ -1063,7 +1086,7 @@ function renderOverview(ts,ex,expense){
     ['date','日期'],['type','类型'],
     [function(r){return esc(r.item||r.merchant||'—')+creditStatusTag(r)},'说明'],
     [function(r){return esc(names[r.accountId]||(r.creditLiabilityId?'信用挂账':'—'))},'账户'],
-    [function(r){return money(r.amount)},'金额','num']
+    [function(r){return moneyByType(r)},'金额','num']
   ]);
 
   var byType={};db.liabilities.forEach(function(l){var t=l.type||'其他';byType[t]=(byType[t]||0)+num(l.remaining)});
@@ -1093,6 +1116,18 @@ function jumpToNecessity(need){
   txPage=1;renderTx();
   setTimeout(function(){var el=$('txTable');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},320);
 }
+function jumpToCategory(cat){
+  switchTab('transactions');
+  $('searchTx').value='';$('filterCat').value=cat;$('filterNeed').value='全部';$('filterType').value='全部';$('filterMonth').value=selectedMonth();
+  txPage=1;renderTx();
+  setTimeout(function(){var el=$('txTable');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},320);
+}
+function jumpToMerchant(m){
+  switchTab('transactions');
+  $('searchTx').value=m;$('filterCat').value='全部';$('filterNeed').value='全部';$('filterType').value='支出';$('filterMonth').value=selectedMonth();
+  txPage=1;renderTx();
+  setTimeout(function(){var el=$('txTable');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},320);
+}
 function clearTxFilter(){
   $('searchTx').value='';$('filterCat').value='全部';$('filterNeed').value='全部';$('filterType').value='全部';$('filterMonth').value='';
   txPage=1;renderTx();
@@ -1117,6 +1152,16 @@ function renderTx(){
   }else list=all;
 
   var total=list.length;
+  var sumExp=0,sumInc=0,sumBorrow=0,sumRefund=0;
+  list.forEach(function(t){
+    if(t.type==='支出')sumExp+=num(t.amount);
+    else if(t.type==='收入')sumInc+=num(t.amount);
+    else if(t.type==='借款')sumBorrow+=num(t.amount);
+    else if(t.type==='退款')sumRefund+=num(t.amount);
+  });
+  var inFlow=round(sumInc+sumBorrow+sumRefund);
+  var outFlow=round(sumExp);
+  var netFlow=round(inFlow-outFlow);
   var pages=Math.max(1,Math.ceil(total/TX_PAGE));
   if(txPage>pages)txPage=pages;if(txPage<1)txPage=1;
   var view=list.slice((txPage-1)*TX_PAGE,txPage*TX_PAGE);
@@ -1124,10 +1169,12 @@ function renderTx(){
 
   var html=table(view,[
     ['date','日期'],['type','类型'],
-    [function(r){return esc(r.item||'—')+creditStatusTag(r)+(r.creditRepayTx?' <span class="tag ok">还款流水</span>':'')},'说明 / 商品'],
+    [function(r){return esc(r.item||'—')+creditStatusTag(r)+(r.creditRepayTx?' <span class="tag ok">还款流水</span>':'')+(r.type==='借款'?' <span class="tag amber">借款</span>':'')},'说明 / 商品'],
     [function(r){return esc(r.merchant||'—')},'商家'],
     [function(r){return esc(r.type==='转账'?TRANSFER_CATEGORY:(r.category||'—'))},'分类'],
-    [function(r){return necessityTag(r.necessity)},'必要性'],
+    [function(r){return (r.type==='支出'||r.type==='退款')?num(r.qty,1):'<span class="muted">—</span>'},'数量'],
+    [function(r){return (r.type==='支出'||r.type==='退款')?esc(r.payment||'其他'):'<span class="muted">—</span>'},'支付方式'],
+    [function(r){return (r.type==='转账'||r.type==='借款')?'<span class="muted">—</span>':necessityTag(r.necessity)},'必要性'],
     [function(r){
       if(r.type==='转账'){
         if(r.creditRepayTx){var cl=db.liabilities.find(function(x){return x.id===r.creditLiabilityId});return esc('还款至 '+(cl?cl.name:'信用负债'))}
@@ -1136,7 +1183,7 @@ function renderTx(){
       if(r.creditLiabilityId&&(r.creditStatus==='pending'||r.creditStatus==='partial'))return '<span class="tag '+(r.creditStatus==='partial'?'amber':'bad')+'">信用挂账</span>';
       return esc(names[r.accountId]||'—');
     },'账户'],
-    [function(r){return money(r.amount)},'金额','num'],
+    [function(r){return moneyByType(r)},'金额','num'],
     [function(r){
       var actions='<button data-act="editTx" data-id="'+esc(r.id)+'">编辑</button> <button class="danger" data-act="delTx" data-id="'+esc(r.id)+'">删除</button>';
       if(r.creditStatus==='pending'||r.creditStatus==='partial')actions='<button data-act="repayCreditTx" data-id="'+esc(r.id)+'">还款</button> '+actions;
@@ -1145,7 +1192,18 @@ function renderTx(){
     },'操作']
   ]);
   if(total){
-    html+='<div class="actions" style="justify-content:space-between;margin-top:10px"><span class="mini">共 '+total+' 条 · 第 '+txPage+' / '+pages+' 页</span><span><button data-act="txPage" data-id="prev"'+(txPage<=1?' disabled':'')+'>上一页</button> <button data-act="txPage" data-id="next"'+(txPage>=pages?' disabled':'')+'>下一页</button></span></div>';
+    var summary='共 '+total+' 条 · 流入 <b class="green">'+money(inFlow)+'</b> · 流出 <b class="red">'+money(outFlow)+'</b> · 净额 <b class="'+(netFlow>=0?'cyan':'red')+'">'+money(netFlow)+'</b>';
+    var sizeBtns=[50,100,200,500].map(function(s){return '<button data-act="setPageSize" data-id="'+s+'"'+(TX_PAGE===s?' class="primary"':'')+' style="padding:3px 7px">'+s+'</button>'}).join('');
+    html+='<div class="actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">'
+      +'<span class="mini">'+summary+'</span>'
+      +'<span class="mini" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+      +'每页 '+sizeBtns
+      +'<button data-act="txPage" data-id="prev"'+(txPage<=1?' disabled':'')+'>上一页</button>'
+      +'<input id="txJumpInput" type="number" min="1" max="'+pages+'" value="'+txPage+'" style="width:58px;display:inline-block;padding:5px">'
+      +'<span>/ '+pages+' 页</span>'
+      +'<button data-act="txJump">跳转</button>'
+      +'<button data-act="txPage" data-id="next"'+(txPage>=pages?' disabled':'')+'>下一页</button>'
+      +'</span></div>';
   }
   $('txTable').innerHTML=html;
 
@@ -1218,6 +1276,95 @@ function refreshAccountSelects(){
   ['tAccount','tToAccount','rAccount'].forEach(function(id){var sel=$(id);if(sel)keep(sel)});
 }
 
+/* ---------- 还款计划表 ---------- */
+function amortizeSchedule(principal,annualRate,periods,method){
+  principal=num(principal,0);annualRate=num(annualRate,0);periods=Math.floor(num(periods,0));
+  if(principal<=0||periods<=0)return [];
+  var r=annualRate/100/12,remain=principal,rows=[];
+  if(method==='等额本息'){
+    var A=r>0?principal*r*Math.pow(1+r,periods)/(Math.pow(1+r,periods)-1):(principal/periods);
+    for(var i=1;i<=periods;i++){
+      var interest=remain*r;
+      var prin=A-interest;
+      if(i===periods){prin=remain;interest=Math.max(0,A-prin)}
+      remain=Math.max(0,remain-prin);
+      rows.push({period:i,total:round(A),principal:round(prin),interest:round(interest),remaining:round(remain)});
+    }
+  }else if(method==='等额本金'){
+    var prinBase=principal/periods;
+    for(var j=1;j<=periods;j++){
+      var int2=remain*r;
+      var pp=j===periods?remain:prinBase;
+      remain=Math.max(0,remain-pp);
+      rows.push({period:j,total:round(pp+int2),principal:round(pp),interest:round(int2),remaining:round(remain)});
+    }
+  }else if(method==='先息后本'){
+    for(var k=1;k<=periods;k++){
+      var int3=remain*r;
+      var pp3=k===periods?remain:0;
+      var rem3=k===periods?0:remain;
+      rows.push({period:k,total:round(int3+pp3),principal:round(pp3),interest:round(int3),remaining:round(rem3)});
+      remain=rem3;
+    }
+  }else if(method==='一次性还'){
+    var int4=principal*r*periods;
+    rows.push({period:1,total:round(principal+int4),principal:round(principal),interest:round(int4),remaining:0});
+  }else{
+    return [];
+  }
+  return rows;
+}
+var _planSelSig='';
+function refreshPlanSelect(){
+  var sel=$('planLiability');if(!sel)return;
+  var sig=db.liabilities.map(function(l){return l.id+':'+l.name}).join('|');
+  if(sig!==_planSelSig){
+    _planSelSig=sig;
+    var cur=sel.value;
+    sel.innerHTML=db.liabilities.length?db.liabilities.map(function(l){
+      return '<option value="'+esc(l.id)+'">'+esc(l.name)+'（本金 '+money(l.principal)+'）</option>';
+    }).join(''):'<option value="">请先登记负债</option>';
+    var ok=false;for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===cur){ok=true;break}}
+    if(ok)sel.value=cur;else if(db.liabilities.length)sel.value=db.liabilities[0].id;
+  }
+}
+function renderSchedule(){
+  var sel=$('planLiability'),box=$('scheduleTable');
+  if(!sel||!box)return;
+  var l=db.liabilities.find(function(x){return x.id===sel.value});
+  if(!l){box.innerHTML='<div class="empty">请先登记负债</div>';return}
+  var rows=amortizeSchedule(l.principal,l.annualRate,l.totalPeriods,l.repayMethod);
+  if(!rows.length){
+    box.innerHTML='<div class="empty">该负债「'+esc(l.name)+'」的还款方式为「'+esc(l.repayMethod)+'」，或「本金 / 总期数」未填，无法生成计划表（最低还款 / 其他 暂不支持）。</div>';
+    return;
+  }
+  var paid=num(l.paidPeriods,0);
+  var html='<div style="overflow:auto"><table><thead><tr><th>期数</th><th>应还金额</th><th>本金</th><th>利息</th><th>剩余本金</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    var isPaid=r.period<=paid;
+    var status=isPaid?'<span class="tag ok">已还</span>':'<span class="tag">未还</span>';
+    var action=isPaid?'<span class="mini">—</span>':'<button data-act="fillSchedule" data-id="'+esc(l.id)+'" data-period="'+r.period+'" data-total="'+r.total+'" data-prin="'+r.principal+'">还这期</button>';
+    html+='<tr'+(isPaid?' style="opacity:.55"':'')+'><td>'+r.period+'</td><td class="num">'+money(r.total)+'</td><td class="num">'+money(r.principal)+'</td><td class="num">'+money(r.interest)+'</td><td class="num">'+money(r.remaining)+'</td><td>'+status+'</td><td>'+action+'</td></tr>';
+  });
+  html+='</tbody></table></div>';
+  html+='<div class="mini" style="margin-top:8px">计划基于「本金 '+money(l.principal)+'、年利率 '+(num(l.annualRate)).toFixed(2)+'%、总期数 '+l.totalPeriods+'、'+esc(l.repayMethod)+'」生成。点「还这期」会按该期本金+利息自动填入上方登记还款表单。</div>';
+  box.innerHTML=html;
+}
+function fillRepayFromSchedule(lid,period,total,prin){
+  var l=db.liabilities.find(function(x){return x.id===lid});
+  if(!l){alert('负债不存在');return}
+  $('rLiability').value=lid;
+  $('rDate').value=todayLocal();
+  $('rAmount').value=num(total).toFixed(2);
+  $('rPrincipal').value=num(prin).toFixed(2);
+  refreshInterest();
+  $('rNote').value='还款第'+period+'期';
+  $('rCountPeriod').checked=true;$('rPeriods').value='1';syncRepayPeriodWrap();
+  syncRepayHint();
+  var el=$('repayPanel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  showToast('已按第 '+period+' 期填入（本金 '+money(prin)+'，利息 '+money(num(total)-num(prin))+'）','success');
+}
+
 function renderLiabilities(){
   var debt=totalDebt(),due=dueList();
   var dueTotal=due.filter(function(d){return !d.paid}).reduce(function(s,d){return s+d.pay},0);
@@ -1274,12 +1421,14 @@ function renderLiabilities(){
       var payAcc=payTx?repayNames[payTx.accountId]||'—':'—';
       var repayType=r.creditRepay?'信用还款':(r.asExpense?'全额':'仅利息');
       var repayAction=r.creditRepay?'<span class="mini">一键还款</span>':'<button data-act="editRepay" data-id="'+esc(r.id)+'">编辑</button>';
-      return '<tr><td>'+esc(r.date)+'</td><td>'+esc(l?l.name:'（已删除负债）')+'</td><td class="num">'+money(r.amount)+'</td><td>'+esc(payAcc)+'</td><td class="num">'+money(r.principal)+'</td><td class="num">'+money(r.interest)+'</td><td>'+(r.countPeriod?'是':'否')+'</td><td>'+repayType+'</td><td>'+esc(r.note||'')+'</td><td style="white-space:nowrap">'+repayAction+' <button class="danger" data-act="delRepay" data-id="'+esc(r.id)+'">撤销</button></td></tr>';
+      return '<tr><td>'+esc(r.date)+'</td><td>'+esc(l?l.name:'（已删除负债）')+'</td><td class="num">'+money(r.amount)+'</td><td>'+esc(payAcc)+'</td><td class="num">'+money(r.principal)+'</td><td class="num">'+money(r.interest)+'</td><td>'+(r.countPeriod?(num(r.periods||1)+'期'):'否')+'</td><td>'+repayType+'</td><td>'+esc(r.note||'')+'</td><td style="white-space:nowrap">'+repayAction+' <button class="danger" data-act="delRepay" data-id="'+esc(r.id)+'">撤销</button></td></tr>';
     }).join('');
     var tip=allRp.length>200?'<div class="mini" style="margin-top:8px">共 '+allRp.length+' 条，仅显示最近 200 条</div>':'';
     $('repayTable').innerHTML='<div style="overflow:auto"><table><thead><tr><th>日期</th><th>负债</th><th>金额</th><th>扣款账户</th><th>本金</th><th>利息</th><th>计期</th><th>类型</th><th>备注</th><th>操作</th></tr></thead><tbody>'+rRows+'</tbody></table></div>'+tip;
   }
   refreshLiabilitySelect();
+  refreshPlanSelect();
+  renderSchedule();
 }
 
 function refreshLiabilitySelect(){
@@ -1303,6 +1452,41 @@ function syncRepayHint(){
     if(!editingRepayId)$('rAsExpense').checked=(l.repayAsExpense!==false);
     if(hintEl)hintEl.textContent=l.repayAsExpense!==false?'该负债还款记为全额支出':'该负债消费时已记支出，只会把利息记一笔金融支出';
   }else if(hintEl)hintEl.textContent='';
+  syncRepayPeriodWrap();
+}
+function syncRepayPeriodWrap(){
+  var wrap=$('rPeriodsWrap');if(!wrap)return;
+  var cb=$('rCountPeriod');
+  wrap.style.display=cb&&cb.checked?'':'none';
+}
+function suggestRepayPeriods(){
+  var l=db.liabilities.find(function(x){return x.id===$('rLiability').value});
+  if(!l)return;
+  var amount=num($('rAmount').value,0);
+  var monthly=num(l.monthlyPayment,0);
+  if(!(monthly>0.005&&amount>0))return;
+  var est=Math.max(1,Math.round(amount/monthly));
+  var total=num(l.totalPeriods,0),paid=num(l.paidPeriods,0);
+  if(total>0)est=Math.min(est,Math.max(1,total-paid));
+  $('rPeriods').value=est;
+}
+function repayPeriodsOf(r){
+  return num(r.periods)>0?num(r.periods):(r.countPeriod?1:0);
+}
+function repayAll(){
+  var lid=$('rLiability').value;
+  var l=db.liabilities.find(function(x){return x.id===lid});
+  if(!l){alert('请先选择负债项目');return}
+  var rem=num(l.remaining);
+  if(rem<=0.005){alert('该负债已还清，无需再还');return}
+  $('rAmount').value=rem.toFixed(2);
+  $('rPrincipal').value=rem.toFixed(2);
+  $('rCountPeriod').checked=true;syncRepayPeriodWrap();
+  var total=num(l.totalPeriods,0),paid=num(l.paidPeriods,0);
+  $('rPeriods').value=total>0?Math.max(1,total-paid):1;
+  refreshInterest();
+  $('rDate').value=todayLocal();
+  showToast('已按剩余欠款 '+money(rem)+' 填入（利息默认 0，可按需调整），直接点「确认还款」即可还清。','success');
 }
 
 /* ---------- 信用挂账 ---------- */
@@ -1436,7 +1620,7 @@ function renderAnalysisExtra(){
   var entries=Object.keys(byMerchant).map(function(k){return [k,byMerchant[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,10);
   var maxV=Math.max.apply(null,[1].concat(entries.map(function(e){return e[1]})));
   $('merchants').innerHTML=entries.length?entries.map(function(e){
-    return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill" style="width:'+(100*e[1]/maxV)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
+    return '<div class="barrow clickable" data-act="jumpMerchant" data-merchant="'+esc(e[0])+'" title="点击查看本月「'+esc(e[0])+'」交易明细"><span>'+esc(e[0])+'</span><div class="track"><div class="fill" style="width:'+(100*e[1]/maxV)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无数据</div>';
 
   var byItem={};
@@ -1455,32 +1639,42 @@ function refreshCreditLiabilitySelect(selectedId){
     :'<option value="">请先在「负债」页登记花呗 / 白条 / 信用卡</option>';
   sel.value=cur&&opts.some(function(l){return l.id===cur})?cur:'';
 }
+function setCategoryOptions(type){
+  var sel=$('tCategory');if(!sel)return;
+  var list=type==='收入'?INCOME_CATS:(type==='借款'?BORROW_CATS:(type==='转账'?[TRANSFER_CATEGORY]:EXPENSE_CATS));
+  var cur=sel.value;
+  sel.innerHTML=list.map(function(c){return '<option value="'+esc(c)+'">'+c+'</option>'}).join('');
+  sel.value=list.indexOf(cur)>=0?cur:list[0];
+}
 function updateTxFormFields(){
   var type=$('tType').value;
   var isInc=type==='收入';
   var isTrans=type==='转账';
+  var isBorrow=type==='借款';
   if(type!=='支出')$('tCredit').checked=false;
   var isCredit=type==='支出'&&$('tCredit').checked;
 
+  setCategoryOptions(type);
+
   $('wrapCategory').classList.toggle('hidden',isTrans);
-  var expenseCats=['餐饮食品','居住生活','交通出行','购物消费','通讯数码','娱乐休闲','游戏充值','教育成长','医疗健康','人情往来','金融支出','花呗还款','信用卡还款','其他'];
-  var incomeCats=['工资收入','其他'];
-  if(isTrans)$('tCategory').value=TRANSFER_CATEGORY;
-  else if(isInc){if(incomeCats.indexOf($('tCategory').value)<0)$('tCategory').value='工资收入'}
-  else{if(expenseCats.indexOf($('tCategory').value)<0)$('tCategory').value='餐饮食品'}
   $('wrapItem').classList.toggle('hidden',isTrans);
-  $('tItemLabel').textContent=isInc?'收入说明（选填）':(isTrans?'转账备注':'商品 / 服务');
-  $('tItem').placeholder=isInc?'如：工资、奖金、红包':(isTrans?'如：提现':'例如：洗衣液 1kg / 午餐');
+  $('tItemLabel').textContent=isBorrow?'借款说明（选填）':(isInc?'收入说明（选填）':(isTrans?'转账备注':'商品 / 服务'));
+  $('tItem').placeholder=isBorrow?'如：装修借款 / 资金周转':(isInc?'如：工资、奖金、红包':(isTrans?'如：提现':'例如：洗衣液 1kg / 午餐'));
+  $('tMerchantLabel').textContent=isBorrow?'借款平台 / 债权人':'商家 / 平台';
+  $('tMerchant').placeholder=isBorrow?'微粒贷、借呗、招商银行、朋友':(isTrans?'如：提现':'淘宝、便利店、公司');
   $('wrapMerchant').classList.toggle('hidden',isInc||isTrans);
-  $('wrapQty').classList.toggle('hidden',isInc||isTrans);
-  $('wrapPayment').classList.toggle('hidden',isInc||isTrans);
-  $('wrapNeed').classList.toggle('hidden',isInc||isTrans);
-  $('tAccountLabel').textContent=isInc?'进账账户':(isTrans?'转出账户':'出账账户');
+  $('wrapQty').classList.toggle('hidden',isInc||isTrans||isBorrow);
+  $('wrapPayment').classList.toggle('hidden',isInc||isTrans||isBorrow);
+  $('wrapNeed').classList.toggle('hidden',isInc||isTrans||isBorrow);
+  $('tAccountLabel').textContent=isBorrow?'进账账户':(isInc?'进账账户':(isTrans?'转出账户':'出账账户'));
   $('wrapToAccount').classList.toggle('hidden',!isTrans);
   $('wrapCredit').classList.toggle('hidden',type!=='支出');
   $('wrapCreditLiability').classList.toggle('hidden',!isCredit);
   $('wrapCreditDue').classList.toggle('hidden',!isCredit);
   $('wrapAccount').classList.toggle('hidden',isCredit);
+  $('wrapBorrowRate').classList.toggle('hidden',!isBorrow);
+  $('wrapBorrowMonthly').classList.toggle('hidden',!isBorrow);
+  $('wrapBorrowDue').classList.toggle('hidden',!isBorrow);
   refreshCreditLiabilitySelect();
   if(isCredit){
     var creditL=db.liabilities.find(function(l){return l.id===$('tCreditLiability').value});
@@ -1489,6 +1683,8 @@ function updateTxFormFields(){
     if(paySel&&!Array.prototype.some.call(paySel.options,function(o){return o.value==='信用挂账'}))paySel.insertAdjacentHTML('beforeend','<option>信用挂账</option>');
     paySel.value='信用挂账';
     $('txHint').textContent='挂账消费在本月计入支出；现在不扣账户余额，下月在「负债」页一键还款。';
+  }else if(isBorrow){
+    $('txHint').textContent='借款到账会增加账户余额，并自动登记一笔负债；借款不计入本月收入，会在现金流中单独体现。';
   }else{
     $('txHint').textContent=isTrans?'转账不计入收入或支出，只移动账户余额':'';
   }
@@ -1503,6 +1699,10 @@ function editTx(id){
   var t=db.transactions.find(function(x){return x.id===id});
   if(!t)return;
   if(t.creditStatus==='repaid'||t.creditStatus==='partial'||num(t.creditRepaidAmount)>0){alert('该信用挂账已有还款记录，请先在「负债」页撤销对应还款后再编辑。');return}
+  if(t.borrowLiabilityId){
+    var bl=db.liabilities.find(function(x){return x.id===t.borrowLiabilityId});
+    if(bl&&db.repayments.some(function(r){return r.liabilityId===bl.id})){alert('该借款已登记还款，无法直接编辑。请在「负债」页撤销还款后重试。');return}
+  }
   editingTxId=id;switchTab('transactions');
   $('tDate').value=t.date;$('tType').value=t.type;
   $('tCredit').checked=t.type==='支出'&&t.creditStatus==='pending'&&!!t.creditLiabilityId;
@@ -1518,6 +1718,10 @@ function editTx(id){
   refreshCreditLiabilitySelect(t.creditLiabilityId);
   $('tCreditLiability').value=t.creditLiabilityId||'';
   $('tCreditDue').value=t.creditDueDate||'';
+  if(t.borrowLiabilityId){
+    var bl2=db.liabilities.find(function(x){return x.id===t.borrowLiabilityId});
+    if(bl2){$('tBorrowRate').value=bl2.annualRate||'';$('tBorrowMonthly').value=bl2.monthlyPayment||'';$('tBorrowDue').value=bl2.dueDay||'';}
+  }else{$('tBorrowRate').value='';$('tBorrowMonthly').value='';$('tBorrowDue').value=''}
   updateTxFormFields();
   $('txFormTitle').innerHTML='编辑交易 <span>EDIT ENTRY</span>';
   $('addTx').textContent='保存修改';
@@ -1529,6 +1733,7 @@ function resetTxForm(){
   $('tItem').value='';$('tMerchant').value='';$('tAmount').value='';$('tQty').value='1';
   $('tDate').value=todayLocal();$('tType').value='支出';$('tCategory').value='餐饮食品';
   $('tCredit').checked=false;$('tCreditLiability').value='';$('tCreditDue').value='';
+  $('tBorrowRate').value='';$('tBorrowMonthly').value='';$('tBorrowDue').value='';
   updateTxFormFields();
   $('txFormTitle').innerHTML='新增交易 <span>MANUAL ENTRY</span>';
   $('addTx').textContent='＋ 保存交易';
@@ -1539,6 +1744,7 @@ function saveTx(){
   var amount=num($('tAmount').value,0);
   if(!(amount>0)){alert('请填写有效金额');return}
   var isCredit=type==='支出'&&$('tCredit').checked;
+  var isBorrow=type==='借款';
   var accId=$('tAccount').value;
   var toAccId=$('tToAccount').value;
   if(!isCredit&&!accId){alert('请选择账户');return}
@@ -1552,11 +1758,29 @@ function saveTx(){
     if(!creditLid){alert('请选择信用负债项目');return}
     creditDue=$('tCreditDue').value||'';
   }
+  var borrowLid='';
+  if(isBorrow){
+    var borFields={name:($('tItem').value.trim()||$('tMerchant').value.trim()||'借款'),
+      type:$('tCategory').value,creditor:$('tMerchant').value.trim(),
+      principal:amount,remaining:amount,annualRate:num($('tBorrowRate').value,0),
+      monthlyPayment:num($('tBorrowMonthly').value,0),
+      dueDay:$('tBorrowDue').value?num($('tBorrowDue').value,0):'',
+      startDate:$('tDate').value||todayLocal(),repayAsExpense:true,note:'由借款入账自动创建'};
+    if(editingTxId){
+      var et=db.transactions.find(function(x){return x.id===editingTxId});
+      var oldBor=et&&et.borrowLiabilityId?db.liabilities.find(function(x){return x.id===et.borrowLiabilityId}):null;
+      if(oldBor){Object.keys(borFields).forEach(function(k){oldBor[k]=borFields[k]});borrowLid=oldBor.id}
+      else{borrowLid=Store.addLiability(borFields).id}
+    }else{
+      borrowLid=Store.addLiability(borFields).id;
+    }
+  }
   var data={
     date:$('tDate').value||todayLocal(),type:type,category:$('tCategory').value,
     item:$('tItem').value.trim(),merchant:$('tMerchant').value.trim(),
     amount:amount,qty:num($('tQty').value,1),payment:$('tPayment').value,
     necessity:$('tNeed').value,accountId:accId,toAccountId:type==='转账'?toAccId:'',
+    borrowLiabilityId:isBorrow?borrowLid:'',
     creditLiabilityId:isCredit?creditLid:'',
     creditStatus:isCredit?'pending':'',
     creditDueDate:isCredit?creditDue:'',
@@ -1570,18 +1794,28 @@ function saveTx(){
         var oldL=db.liabilities.find(function(x){return x.id===t.creditLiabilityId});
         if(oldL)oldL.remaining=round(Math.max(0,num(oldL.remaining)+num(t.amount)));
       }
+      // 原为借款、现在改为非借款：删除无还款记录的关联负债
+      if(t.borrowLiabilityId&&!isBorrow){
+        var ob=db.liabilities.find(function(x){return x.id===t.borrowLiabilityId});
+        if(ob&&!db.repayments.some(function(r){return r.liabilityId===ob.id})){
+          db.liabilities=db.liabilities.filter(function(x){return x.id!==ob.id});
+        }
+      }
       Object.keys(data).forEach(function(k){t[k]=data[k]});
       if(isCredit){var nl=db.liabilities.find(function(x){return x.id===creditLid});if(nl)nl.remaining=round(num(nl.remaining)+amount)}
+      if(isBorrow){var bl3=db.liabilities.find(function(x){return x.id===borrowLid});if(bl3)bl3.borrowTxId=t.id}
     }
     resetTxForm();
   }else{
-    Store.addTx(data);
+    var tx=Store.addTx(data);
     if(isCredit){var l=db.liabilities.find(function(x){return x.id===creditLid});if(l)l.remaining=round(num(l.remaining)+amount)}
+    if(isBorrow){var bl4=db.liabilities.find(function(x){return x.id===borrowLid});if(bl4)bl4.borrowTxId=tx.id}
     $('tItem').value='';$('tMerchant').value='';$('tAmount').value='';$('tQty').value='1';
     $('tCredit').checked=false;$('tCreditLiability').value='';$('tCreditDue').value='';
+    $('tBorrowRate').value='';$('tBorrowMonthly').value='';$('tBorrowDue').value='';
     updateTxFormFields();
   }
-  save();showToast('交易已保存','success');
+  save();showToast(isBorrow?'借款已入账并登记负债':'交易已保存','success');
 }
 
 /* ---------- 删除操作 ---------- */
@@ -1589,10 +1823,17 @@ function delTx(id){
   var t=db.transactions.find(function(x){return x.id===id});
   if(!t)return;
   if(t.creditStatus==='repaid'||t.creditStatus==='partial'||num(t.creditRepaidAmount)>0){alert('该信用挂账已有还款记录，请先在「负债」页撤销对应还款。');return}
-  if(!confirm('删除这条交易？账户余额会自动回退；未还信用挂账会同步减少负债欠款。'))return;
+  if(t.borrowLiabilityId){
+    var bl=db.liabilities.find(function(x){return x.id===t.borrowLiabilityId});
+    if(bl&&db.repayments.some(function(r){return r.liabilityId===bl.id})){alert('该借款已登记还款，请先在「负债」页撤销还款或删除对应负债。');return}
+  }
+  if(!confirm('删除这条交易？账户余额会自动回退；未还信用挂账会同步减少负债欠款，借款会一并删除关联负债。'))return;
   if(t.creditStatus==='pending'&&t.creditLiabilityId){
     var l=db.liabilities.find(function(x){return x.id===t.creditLiabilityId});
     if(l)l.remaining=round(Math.max(0,num(l.remaining)-num(t.amount)));
+  }
+  if(t.borrowLiabilityId){
+    db.liabilities=db.liabilities.filter(function(x){return x.id!==t.borrowLiabilityId});
   }
   db.transactions=db.transactions.filter(function(x){return x.id!==id});
   if(editingTxId===id)resetTxForm();
@@ -1627,7 +1868,9 @@ function delLiability(id){
   var l=db.liabilities.find(function(x){return x.id===id});if(!l)return;
   var linked=db.transactions.filter(function(t){return t.creditLiabilityId===id});
   if(linked.length){alert('该负债已有 '+linked.length+' 笔信用挂账交易，请先删除或撤销对应挂账/还款后再删除负债。');return}
-  if(!confirm('确定删除负债「'+l.name+'」？其还款记录会一并删除。'))return;
+  var hasBorrowTx=l.borrowTxId&&db.transactions.some(function(t){return t.id===l.borrowTxId});
+  if(!confirm('确定删除负债「'+l.name+'」？其还款记录会一并删除'+(hasBorrowTx?'，关联的借款入账交易也会一并删除':'')+'。'))return;
+  if(l.borrowTxId)db.transactions=db.transactions.filter(function(t){return t.id!==l.borrowTxId});
   db.liabilities=db.liabilities.filter(function(x){return x.id!==id});
   db.repayments=db.repayments.filter(function(r){return r.liabilityId!==id});
   if(editingLid===id)resetLiabilityForm();
@@ -1638,9 +1881,9 @@ function delRepay(id){
   if(!confirm('撤销这笔还款？欠款余额会恢复，自动生成的账户扣款交易也会删除。'))return;
   var l=db.liabilities.find(function(x){return x.id===r.liabilityId});
   if(l){
-    var restore=(r.actualDeducted!==undefined?num(r.actualDeducted):num(r.principal));
-    l.remaining=round(num(l.remaining)+restore);
-    if(r.countPeriod)l.paidPeriods=Math.max(0,num(l.paidPeriods)-1);
+    l.remaining=round(num(l.remaining)+num(r.principal));
+    var rp=repayPeriodsOf(r);
+    if(rp>0)l.paidPeriods=Math.max(0,num(l.paidPeriods)-rp);
   }
   if(r.txId)db.transactions=db.transactions.filter(function(t){return t.id!==r.txId});
   if(r.creditRepay){
@@ -1740,6 +1983,7 @@ function refreshInterest(){
 function resetRepayForm(){
   editingRepayId=null;
   $('rAmount').value='';$('rPrincipal').value='';$('rInterest').value='';$('rNote').value='';
+  $('rPeriods').value='1';$('rCountPeriod').checked=true;syncRepayPeriodWrap();
   $('rDate').value=todayLocal();
   $('addRepay').textContent='确认还款';
   $('cancelRepayEdit').classList.add('hidden');
@@ -1760,17 +2004,22 @@ function addRepay(){
   var acc=$('rAccount').value;
   if(!acc){alert('请选择付款账户');return}
   var countPeriod=$('rCountPeriod').checked;
+  var periods=countPeriod?Math.max(1,Math.floor(num($('rPeriods').value,1))):0;
   var asExpense=$('rAsExpense').checked;
   var note=$('rNote').value.trim();
 
   if(editingRepayId){
     var old=db.repayments.find(function(x){return x.id===editingRepayId});
     if(!old){alert('原记录不存在');return}
-    l.remaining=round(num(l.remaining)+num(old.actualDeducted));
-    if(old.countPeriod)l.paidPeriods=Math.max(0,num(l.paidPeriods)-1);
+    l.remaining=round(num(l.remaining)+num(old.principal));
+    var oldRp=repayPeriodsOf(old);
+    if(oldRp>0)l.paidPeriods=Math.max(0,num(l.paidPeriods)-oldRp);
     if(old.txId)db.transactions=db.transactions.filter(function(t){return t.id!==old.txId});
     l.remaining=round(Math.max(0,num(l.remaining)-principal));
-    if(countPeriod)l.paidPeriods=num(l.paidPeriods,0)+1;
+    var paidBefore=num(l.paidPeriods,0);
+    if(countPeriod)l.paidPeriods=num(l.paidPeriods,0)+periods;
+    if(num(l.remaining)<=0.005&&num(l.totalPeriods,0)>0)l.paidPeriods=num(l.totalPeriods,0);
+    var periodsApplied=num(l.paidPeriods,0)-paidBefore;
     var txId='';
     if(asExpense||interest>0.005){
       var txAmt=asExpense?amount:interest;
@@ -1778,20 +2027,23 @@ function addRepay(){
       txId=tx.id;
     }
     old.liabilityId=l.id;old.date=date;old.amount=amount;old.principal=principal;
-    old.interest=interest;old.actualDeducted=amount;old.countPeriod=countPeriod;
-    old.asExpense=asExpense;old.txId=txId;old.note=note;
+    old.interest=interest;old.actualDeducted=principal;old.countPeriod=countPeriod;
+    old.periods=periodsApplied;old.asExpense=asExpense;old.txId=txId;old.note=note;
     resetRepayForm();save();showToast('还款已更新','success');
     return;
   }
   l.remaining=round(Math.max(0,num(l.remaining)-principal));
-  if(countPeriod)l.paidPeriods=num(l.paidPeriods,0)+1;
+  var paidBefore2=num(l.paidPeriods,0);
+  if(countPeriod)l.paidPeriods=num(l.paidPeriods,0)+periods;
+  if(num(l.remaining)<=0.005&&num(l.totalPeriods,0)>0)l.paidPeriods=num(l.totalPeriods,0);
+  var periodsApplied2=num(l.paidPeriods,0)-paidBefore2;
   var newTxId='';
   if(asExpense||interest>0.005){
     var newAmt=asExpense?amount:interest;
     var ntx=Store.addTx({date:date,type:'支出',category:'金融支出',item:'还款：'+l.name,merchant:l.creditor||'',amount:newAmt,accountId:acc,qty:1,payment:'其他',necessity:'必要'});
     newTxId=ntx.id;
   }
-  Store.addRepayment({id:uid(),liabilityId:l.id,date:date,amount:amount,principal:principal,interest:interest,actualDeducted:amount,countPeriod:countPeriod,asExpense:asExpense,txId:newTxId,note:note});
+  Store.addRepayment({id:uid(),liabilityId:l.id,date:date,amount:amount,principal:principal,interest:interest,actualDeducted:principal,countPeriod:countPeriod,periods:periodsApplied2,asExpense:asExpense,txId:newTxId,note:note});
   resetRepayForm();save();showToast('还款已登记','success');
 }
 function editRepay(id){
@@ -1806,6 +2058,7 @@ function editRepay(id){
   if(payTx)$('rAccount').value=payTx.accountId;
   $('rNote').value=r.note||'';
   $('rCountPeriod').checked=r.countPeriod;
+  $('rPeriods').value=num(r.periods||1,1);syncRepayPeriodWrap();
   $('rAsExpense').checked=r.asExpense;
   $('addRepay').textContent='保存修改';
   $('cancelRepayEdit').classList.remove('hidden');
@@ -2228,8 +2481,12 @@ function bindAllEvents(){
   $('addRepay').addEventListener('click',addRepay);
   $('cancelRepayEdit').addEventListener('click',resetRepayForm);
   $('rLiability').addEventListener('change',syncRepayHint);
+  $('planLiability').addEventListener('change',renderSchedule);
   $('rAmount').addEventListener('input',refreshInterest);
+  $('rAmount').addEventListener('input',suggestRepayPeriods);
   $('rPrincipal').addEventListener('input',refreshInterest);
+  $('rCountPeriod').addEventListener('change',syncRepayPeriodWrap);
+  $('repayAllBtn').addEventListener('click',repayAll);
   /* 信用还款 modal */
   $('crCancel').addEventListener('click',closeCreditRepay);
   $('crConfirm').addEventListener('click',confirmCreditRepay);
@@ -2271,9 +2528,13 @@ function bindAllEvents(){
     if(!btn)return;
     var act=btn.dataset.act,id=btn.dataset.id;
     if(act==='jumpNeed')jumpToNecessity(btn.dataset.need);
+    else if(act==='jumpCat')jumpToCategory(btn.dataset.cat);
+    else if(act==='jumpMerchant')jumpToMerchant(btn.dataset.merchant);
     else if(act==='editTx')editTx(id);
     else if(act==='delTx')delTx(id);
     else if(act==='txPage'){if(id==='prev'&&txPage>1)txPage--;else if(id==='next')txPage++;renderTx()}
+    else if(act==='txJump'){var ji=$('txJumpInput');txPage=ji?num(ji.value,1):1;renderTx()}
+    else if(act==='setPageSize'){TX_PAGE=num(id,100);if(TX_PAGE<1)TX_PAGE=100;txPage=1;renderTx()}
     else if(act==='clearTxFilter')clearTxFilter();
     else if(act==='adjust')adjustAccount(id);
     else if(act==='toggleAcc')toggleAccount(id);
@@ -2285,6 +2546,7 @@ function bindAllEvents(){
     else if(act==='delRepay')delRepay(id);
     else if(act==='repayCreditTx')openCreditRepay(id);
     else if(act==='repayCreditLiability')openCreditRepay(id,'liability');
+    else if(act==='fillSchedule')fillRepayFromSchedule(id,btn.dataset.period,btn.dataset.total,btn.dataset.prin);
     else if(act==='delBudget')delBudget(id);
     else if(act==='ivEditProduct')editInvestProduct(id);
     else if(act==='ivConfirmPending')confirmInvestPending(id);
