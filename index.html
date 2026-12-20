@@ -137,6 +137,7 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
   <button data-tab="liabilities">负债<span id="creditNavBadge" class="nav-badge hidden">0</span></button>
   <button data-tab="invest">投资</button>
   <button data-tab="budget">预算管理</button>
+  <button data-tab="reports">报表</button>
   <button data-tab="import">账单导入</button>
   <button data-tab="analysis">深度分析</button>
   <button data-tab="backup">数据备份</button>
@@ -462,6 +463,48 @@ footer{color:#71849d;font-size:11px;text-align:center;padding:24px}
     <div class="panel"><h2>月度支出趋势 <span>MONTHLY TREND</span></h2><canvas id="trend"></canvas></div>
     <div class="panel"><h2>商品购买频率 <span>FREQUENCY</span></h2><div id="frequency" class="empty">暂无数据</div></div>
     <div class="panel"><h2>未来月支出参考 <span>FORECAST</span></h2><div id="forecast" class="empty">至少有3个完整月份数据后显示预测</div></div>
+  </div>
+</section>
+
+<!-- 报表 -->
+<section id="reports" class="tabscreen">
+  <div class="panel">
+    <h2>期间现金流汇总 <span>CASH FLOW · 月 / 季 / 年</span></h2>
+    <div class="actions" style="margin-bottom:12px">
+      <button class="primary" data-act="reportGran" data-id="month">按月</button>
+      <button data-act="reportGran" data-id="quarter">按季</button>
+      <button data-act="reportGran" data-id="year">按年</button>
+      <span class="mini" style="margin-left:4px">各期间的收入 / 支出 / 借款 / 净现金流，含环比、同比、预算执行、累计。</span>
+    </div>
+    <div id="reportSummary" class="credit-summary" style="margin-bottom:12px"></div>
+    <canvas id="reportChart"></canvas>
+    <div id="reportTable" style="margin-top:12px"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h2>利润表（会计制） <span>INCOME STATEMENT</span></h2>
+    <div class="mini" style="margin-bottom:10px">口径：借款不算收入、还款本金不算支出、利息计入费用；净结余 ≈ 你的「真赚 / 真花」。</div>
+    <div id="incomeStatement"></div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="panel">
+      <h2>资产负债表 · 当前快照 <span>BALANCE SHEET</span></h2>
+      <div id="bsSnapshot"></div>
+    </div>
+    <div class="panel">
+      <h2>资产负债逐期变化 <span>TREND</span></h2>
+      <div id="bsTrend"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h2>期间分类明细 <span>CATEGORY DETAIL</span></h2>
+    <div class="field" style="max-width:320px;margin-bottom:12px"><label>选择期间</label><select id="detailPeriod"></select></div>
+    <div class="two">
+      <div><div class="mini" style="margin:0 0 8px">支出构成</div><div id="detailExpense"></div></div>
+      <div><div class="mini" style="margin:0 0 8px">收入构成</div><div id="detailIncome"></div></div>
+    </div>
   </div>
 </section>
 
@@ -1030,6 +1073,7 @@ function renderNow(){
   else if(tab==='liabilities')renderLiabilities();
   else if(tab==='invest')renderInvest();
   else if(tab==='budget')renderBudget();
+  else if(tab==='reports')renderReports();
   else if(tab==='import'){}
   else if(tab==='analysis'){drawTrend();forecast();renderAnalysisExtra()}
   updateCreditNavBadge();
@@ -1627,6 +1671,263 @@ function renderAnalysisExtra(){
   ts.forEach(function(t){if(t.type==='支出'&&t.item)byItem[t.item]=(byItem[t.item]||0)+1});
   var items=Object.keys(byItem).map(function(k){return [k,byItem[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,15);
   $('frequency').innerHTML=items.length?'<div style="overflow:auto"><table><thead><tr><th>商品</th><th>次数</th></tr></thead><tbody>'+items.map(function(e){return '<tr><td>'+esc(e[0])+'</td><td class="num">'+e[1]+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">暂无数据</div>';
+}
+
+/* ---------- 期间报表 ---------- */
+var reportGran='month';
+function periodOf(dateStr,gran){
+  var s=String(dateStr||''),y=num(s.slice(0,4)),m=num(s.slice(5,7));
+  if(!y)return null;
+  if(gran==='quarter'){var q=Math.ceil(m/3);return {key:y+'-Q'+q,label:y+'年 Q'+q+'（'+((q-1)*3+1)+'-'+(q*3)+'月）',short:'Q'+q,sort:y*10+q}}
+  if(gran==='year')return {key:String(y),label:y+'年',short:String(y),sort:y};
+  return {key:y+'-'+String(m).padStart(2,'0'),label:y+'年'+m+'月',short:m+'月',sort:y*100+m};
+}
+function periodReport(gran){
+  var map={};
+  function rec(k,p){return map[k]||(map[k]={key:p.key,label:p.label,short:p.short,sort:p.sort,income:0,expense:0,borrow:0,refund:0,repayPrincipal:0})}
+  db.transactions.forEach(function(t){
+    var p=periodOf(t.date,gran);if(!p)return;
+    var r=rec(p.key,p);
+    if(t.type==='收入')r.income+=num(t.amount);
+    else if(t.type==='支出')r.expense+=num(t.amount);
+    else if(t.type==='借款')r.borrow+=num(t.amount);
+    else if(t.type==='退款')r.refund+=num(t.amount);
+  });
+  db.repayments.forEach(function(rp){
+    if(rp.creditRepay||!rp.asExpense)return;
+    var p=periodOf(rp.date,gran);if(!p)return;
+    var r=rec(p.key,p);
+    r.repayPrincipal+=num(rp.principal);
+  });
+  var rows=Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return a.sort-b.sort});
+  rows.forEach(function(r){
+    r.income=round(r.income);r.expense=round(r.expense);r.borrow=round(r.borrow);r.refund=round(r.refund);r.repayPrincipal=round(r.repayPrincipal);
+    r.netExpense=round(r.expense-r.refund);
+    r.net=round(r.income+r.borrow-r.netExpense);
+    r.fee=round(r.expense-r.refund-r.repayPrincipal);
+    r.profit=round(r.income-r.fee);
+  });
+  return rows;
+}
+function periodBudgetMap(gran){
+  var m={};
+  db.budgets.forEach(function(b){
+    var p=periodOf(b.month+'-01',gran);if(!p)return;
+    m[p.key]=(m[p.key]||0)+num(b.amount);
+  });
+  return m;
+}
+function yoyKey(key,gran){
+  if(gran==='year')return null;
+  var y=num(key.slice(0,4));
+  if(gran==='quarter')return (y-1)+'-Q'+key.slice(-1);
+  return (y-1)+'-'+key.slice(5,7);
+}
+function periodEndDate(key,gran){
+  if(gran==='year')return key+'-12-31';
+  var y=num(key.slice(0,4));
+  if(gran==='quarter'){var em=num(key.slice(-1))*3;var dim=new Date(y,em,0).getDate();return y+'-'+String(em).padStart(2,'0')+'-'+String(dim).padStart(2,'0')}
+  var m=num(key.slice(5,7));var dim2=new Date(y,m,0).getDate();return key+'-'+String(dim2).padStart(2,'0');
+}
+function accountEvents(){
+  var ev=[];
+  db.transactions.forEach(function(t){
+    var d=0;
+    if(t.type==='收入'||t.type==='退款'||t.type==='借款')d=num(t.amount);
+    else if(t.type==='支出')d=-num(t.amount);
+    if(d)ev.push({date:t.date,d:d});
+  });
+  db.adjustments.forEach(function(a){ev.push({date:a.date,d:num(a.amount)})});
+  (db.investCashFlows||[]).forEach(function(f){ev.push({date:f.date,d:num(f.amount)})});
+  return ev;
+}
+function debtEvents(){
+  var ev=[];
+  db.liabilities.forEach(function(l){ev.push({date:l.startDate||'0000-00-00',d:num(l.principal)})});
+  db.repayments.forEach(function(r){ev.push({date:r.date,d:r.creditRepay?-num(r.amount):-num(r.principal)})});
+  db.transactions.forEach(function(t){if(t.creditLiabilityId)ev.push({date:t.date,d:num(t.amount)})});
+  return ev;
+}
+function investValueAt(endDate){
+  var total=0;
+  db.investProducts.forEach(function(p){
+    var vals=db.investValuations.filter(function(v){return v.productId===p.id&&String(v.date)<=endDate})
+      .sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+    if(vals.length)total+=num(vals[0].marketValue);
+  });
+  return round(total);
+}
+function networthSeries(gran){
+  var rows=periodReport(gran);
+  var acctEv=accountEvents(),debtEv=debtEvents();
+  var baseAcct=round(db.accounts.reduce(function(s,a){return s+num(a.initialBalance)},0));
+  var manual=totalManualAssets();
+  return rows.map(function(r){
+    var end=periodEndDate(r.key,gran);
+    var acct=baseAcct;acctEv.forEach(function(e){if(e.date<=end)acct+=e.d});
+    var debt=0;debtEv.forEach(function(e){if(e.date<=end)debt+=e.d});
+    var invest=investValueAt(end);
+    acct=round(acct);debt=round(Math.max(0,debt));
+    var assets=round(acct+invest+manual);
+    var nw=round(assets-debt);
+    return {key:r.key,label:r.label,short:r.short,acct:acct,debt:debt,invest:invest,manual:manual,assets:assets,networth:nw};
+  });
+}
+function pctChange(cur,prev){
+  if(!prev)return null;
+  return (cur-prev)/Math.abs(prev)*100;
+}
+function chgCell(cur,prev){
+  if(prev==null)return '<span class="muted">—</span>';
+  var d=round(cur-prev);
+  var p=pctChange(cur,prev);
+  var amt=(d>0?'+':'')+money(d);
+  var pctStr=p==null?'':'（'+(p>0?'+':'')+p.toFixed(1)+'%）';
+  var cls=d>=0?'green':'red';
+  return '<span class="'+cls+'">'+amt+pctStr+'</span>';
+}
+function setReportGran(g){
+  reportGran=g;
+  document.querySelectorAll('[data-act="reportGran"]').forEach(function(b){b.classList.toggle('primary',b.dataset.id===g)});
+  renderReports();
+}
+function renderReports(){
+  var rows=periodReport(reportGran);
+  var bmap=periodBudgetMap(reportGran);
+  var idx={};rows.forEach(function(r){idx[r.key]=r});
+  var totInc=0,totExp=0,totBor=0,totNet=0;
+  rows.forEach(function(r){totInc+=r.income;totExp+=r.netExpense;totBor+=r.borrow;totNet+=r.net});
+  totInc=round(totInc);totExp=round(totExp);totBor=round(totBor);totNet=round(totNet);
+  var avg=rows.length?round(totNet/rows.length):0;
+  var sumEl=$('reportSummary');
+  if(sumEl){
+    sumEl.innerHTML='<div class="stat"><span class="label">期间数</span><b>'+rows.length+'</b></div>'+
+      '<div class="stat"><span class="label">总收入</span><b class="green">'+money(totInc)+'</b></div>'+
+      '<div class="stat"><span class="label">总净支出</span><b class="red">'+money(totExp)+'</b></div>'+
+      '<div class="stat"><span class="label">总借款</span><b class="cyan">'+money(totBor)+'</b></div>'+
+      '<div class="stat"><span class="label">期均净额</span><b class="'+(avg>=0?'green':'red')+'">'+money(avg)+'</b></div>';
+  }
+  drawReportChart(rows);
+  if(!rows.length){
+    $('reportTable').innerHTML='<div class="empty">暂无交易数据</div>';
+    $('incomeStatement').innerHTML='<div class="empty">暂无数据</div>';
+    renderBalanceSheet();renderPeriodDetail();return;
+  }
+  var cum=0;
+  var html='<div style="overflow:auto"><table><thead><tr><th>期间</th><th>收入</th><th>支出</th><th>借款</th><th>净额</th><th>环比</th><th>同比</th><th>预算执行</th><th>累计净额</th></tr></thead><tbody>';
+  rows.forEach(function(r,i){
+    cum=round(cum+r.net);
+    var mom=chgCell(r.net,i>0?rows[i-1].net:null);
+    var yk=yoyKey(r.key,reportGran);
+    var yoy=yk&&idx[yk]?chgCell(r.net,idx[yk].net):'<span class="muted">—</span>';
+    var bgt=bmap[r.key]||0;
+    var bcell=bgt?money(r.netExpense)+' / '+money(bgt)+(r.netExpense>bgt?' <span class="tag bad">超</span>':' <span class="tag ok">未超</span>'):'<span class="muted">—</span>';
+    html+='<tr><td>'+esc(r.label)+'</td>'+
+      '<td class="num green">'+money(r.income)+'</td>'+
+      '<td class="num red">'+money(r.netExpense)+'</td>'+
+      '<td class="num cyan">'+(r.borrow?money(r.borrow):'<span class="muted">—</span>')+'</td>'+
+      '<td class="num '+(r.net>=0?'green':'red')+'">'+money(r.net)+'</td>'+
+      '<td class="num">'+mom+'</td>'+
+      '<td class="num">'+yoy+'</td>'+
+      '<td class="num">'+bcell+'</td>'+
+      '<td class="num '+(cum>=0?'green':'red')+'">'+money(cum)+'</td></tr>';
+  });
+  html+='</tbody></table></div>';
+  $('reportTable').innerHTML=html;
+  renderIncomeStatement(rows);
+  renderBalanceSheet();
+  renderPeriodDetail();
+}
+function renderIncomeStatement(rows){
+  var el=$('incomeStatement');if(!el)return;
+  if(!rows.length){el.innerHTML='<div class="empty">暂无数据</div>';return}
+  var html='<div style="overflow:auto"><table><thead><tr><th>期间</th><th>收入</th><th>费用</th><th>净结余</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    html+='<tr><td>'+esc(r.label)+'</td><td class="num green">'+money(r.income)+'</td><td class="num red">'+money(r.fee)+'</td><td class="num '+(r.profit>=0?'green':'red')+'">'+money(r.profit)+'</td></tr>';
+  });
+  html+='</tbody></table></div>';
+  var ti=0,tf=0,tp=0,rp=0;rows.forEach(function(r){ti+=r.income;tf+=r.fee;tp+=r.profit;rp+=r.repayPrincipal});
+  html+='<div class="mini" style="margin-top:8px">合计：收入 '+money(round(ti))+' · 费用 '+money(round(tf))+' · 净结余 <b class="'+(tp>=0?'green':'red')+'">'+money(round(tp))+'</b>（费用中已剔除还款本金 '+money(round(rp))+'）</div>';
+  el.innerHTML=html;
+}
+function renderBalanceSheet(){
+  var snap=$('bsSnapshot'),trend=$('bsTrend');
+  if(!snap||!trend)return;
+  var acct=totalAccountBalance(),manual=totalManualAssets(),invest=totalInvestValue(),debt=totalDebt();
+  var assets=totalAssets(),nw=round(assets-debt);
+  var lby={};db.liabilities.forEach(function(l){var t=l.type||'其他';lby[t]=(lby[t]||0)+num(l.remaining)});
+  var lrows=Object.keys(lby).map(function(k){return '<div class="barrow"><span>'+esc(k)+'</span><div></div><b style="text-align:right" class="red">'+money(lby[k])+'</b></div>'}).join('');
+  snap.innerHTML='<div class="barrow"><span>账户余额</span><div></div><b style="text-align:right" class="green">'+money(acct)+'</b></div>'+
+    '<div class="barrow"><span>其他资产</span><div></div><b style="text-align:right">'+money(manual)+'</b></div>'+
+    '<div class="barrow"><span>投资市值</span><div></div><b style="text-align:right">'+money(invest)+'</b></div>'+
+    '<hr style="border-color:var(--line)">'+
+    '<div class="barrow"><span>总资产</span><div></div><b style="text-align:right" class="green">'+money(assets)+'</b></div>'+
+    '<div class="barrow"><span>总负债</span><div></div><b style="text-align:right" class="red">'+money(debt)+'</b></div>'+
+    (lrows?('<div class="mini" style="margin:6px 0 0 0">负债构成</div>'+lrows):'')+
+    '<hr style="border-color:var(--line)">'+
+    '<div class="barrow"><span>净资产</span><div></div><b style="text-align:right" class="'+(nw>=0?'cyan':'red')+'">'+money(nw)+'</b></div>';
+  var series=networthSeries(reportGran);
+  if(!series.length){trend.innerHTML='<div class="empty">暂无数据</div>';return}
+  var th='<div style="overflow:auto"><table><thead><tr><th>期间</th><th>账户余额</th><th>负债</th><th>净资产</th></tr></thead><tbody>';
+  series.forEach(function(s){
+    th+='<tr><td>'+esc(s.label)+'</td><td class="num">'+money(s.acct)+'</td><td class="num red">'+money(s.debt)+'</td><td class="num '+(s.networth>=0?'cyan':'red')+'">'+money(s.networth)+'</td></tr>';
+  });
+  th+='</tbody></table></div>';
+  th+='<div class="mini" style="margin-top:8px">净资产 = 账户余额 + 其他资产('+money(manual)+') + 投资(估值) − 负债。其他资产无日期、按当前值恒定；投资取各期末最近估值（首个估值前按 0），属近似。</div>';
+  trend.innerHTML=th;
+}
+function renderPeriodDetail(){
+  var rows=periodReport(reportGran);
+  var sel=$('detailPeriod');if(!sel)return;
+  var cur=sel.value;
+  var sig=rows.map(function(r){return r.key}).join('|');
+  if(sel.dataset.sig!==sig){
+    sel.dataset.sig=sig;
+    sel.innerHTML=rows.length?rows.map(function(r){return '<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>'}).join(''):'<option value="">暂无期间</option>';
+    if(cur&&rows.some(function(r){return r.key===cur}))sel.value=cur;else if(rows.length)sel.value=rows[rows.length-1].key;
+  }
+  var key=sel.value;
+  var boxE=$('detailExpense'),boxI=$('detailIncome');
+  if(!key||!rows.length){if(boxE)boxE.innerHTML='<div class="empty">暂无数据</div>';if(boxI)boxI.innerHTML='<div class="empty">暂无数据</div>';return}
+  var txs=db.transactions.filter(function(t){var p=periodOf(t.date,reportGran);return p&&p.key===key});
+  var expTxs=txs.filter(function(t){return t.type==='支出'||t.type==='退款'});
+  var incTxs=txs.filter(function(t){return t.type==='收入'});
+  var cats=netByCategory(expTxs);
+  var entries=Object.keys(cats).map(function(k){return [k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
+  var maxC=Math.max.apply(null,[1].concat(entries.map(function(e){return Math.abs(e[1])})));
+  if(boxE)boxE.innerHTML=entries.length?entries.map(function(e){
+    var cls=e[1]<0?' red':'';
+    return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill'+cls+'" style="width:'+(100*Math.abs(e[1])/maxC)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
+  }).join(''):'<div class="empty">本期无支出</div>';
+  var imap={};incTxs.forEach(function(t){var k=t.category||'其他';imap[k]=(imap[k]||0)+num(t.amount)});
+  var ientries=Object.keys(imap).map(function(k){return [k,imap[k]]}).sort(function(a,b){return b[1]-a[1]});
+  if(boxI)boxI.innerHTML=ientries.length?ientries.map(function(e){
+    return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill green" style="width:'+(100*e[1]/Math.max(1,ientries[0][1]))+'%"></div></div><b style="text-align:right" class="green">'+money(e[1])+'</b></div>';
+  }).join(''):'<div class="empty">本期无收入</div>';
+}
+function drawReportChart(rows){
+  var c=$('reportChart');if(!c)return;
+  if(!c.offsetParent)return;
+  var s=setupCanvas(c),ctx=s.ctx,W=s.W,H=s.H;
+  ctx.clearRect(0,0,W,H);
+  if(!rows.length){ctx.fillStyle='#91a4bd';ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText('暂无数据',W/2,H/2);return}
+  var maxAbs=1;
+  rows.forEach(function(r){maxAbs=Math.max(maxAbs,Math.abs(r.net))});
+  var left=36,right=W-14,top=22,bottom=H-32,plotH=bottom-top;
+  var zeroY=top+plotH/2;
+  var step=rows.length>1?(right-left)/rows.length:0;
+  var bw=Math.min(step*0.55,44);
+  ctx.strokeStyle='#31445e';ctx.beginPath();ctx.moveTo(left,zeroY);ctx.lineTo(right,zeroY);ctx.stroke();
+  var showVal=rows.length<=18;
+  rows.forEach(function(r,i){
+    var x=left+(i+0.5)*step;
+    var h=(Math.abs(r.net)/maxAbs)*(plotH/2-8);
+    if(r.net>=0){ctx.fillStyle='#47d7a0';ctx.fillRect(x-bw/2,zeroY-h,bw,Math.max(h,1))}
+    else{ctx.fillStyle='#ff7187';ctx.fillRect(x-bw/2,zeroY,bw,Math.max(h,1))}
+    ctx.fillStyle='#91a4bd';ctx.font='11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(r.short,x,bottom+16);
+    if(showVal&&!privacyMode){ctx.fillStyle=r.net>=0?'#7ef0bb':'#ff9aaa';ctx.font='10px sans-serif';ctx.fillText(Math.round(r.net),x,r.net>=0?zeroY-h-6:zeroY+h+14)}
+  });
 }
 
 /* ---------- 交易表单 ---------- */
@@ -2482,6 +2783,7 @@ function bindAllEvents(){
   $('cancelRepayEdit').addEventListener('click',resetRepayForm);
   $('rLiability').addEventListener('change',syncRepayHint);
   $('planLiability').addEventListener('change',renderSchedule);
+  $('detailPeriod').addEventListener('change',renderPeriodDetail);
   $('rAmount').addEventListener('input',refreshInterest);
   $('rAmount').addEventListener('input',suggestRepayPeriods);
   $('rPrincipal').addEventListener('input',refreshInterest);
@@ -2547,6 +2849,7 @@ function bindAllEvents(){
     else if(act==='repayCreditTx')openCreditRepay(id);
     else if(act==='repayCreditLiability')openCreditRepay(id,'liability');
     else if(act==='fillSchedule')fillRepayFromSchedule(id,btn.dataset.period,btn.dataset.total,btn.dataset.prin);
+    else if(act==='reportGran')setReportGran(id);
     else if(act==='delBudget')delBudget(id);
     else if(act==='ivEditProduct')editInvestProduct(id);
     else if(act==='ivConfirmPending')confirmInvestPending(id);
