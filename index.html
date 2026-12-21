@@ -556,6 +556,7 @@ var idb=null;
 var privacyMode=false;
 var editingLid=null, editingTxId=null, editingRepayId=null;
 var monthlyTouched=false;
+var liabTypeFilter='';
 var db={
   accounts:[],transactions:[],assets:[],liabilities:[],repayments:[],adjustments:[],budgets:[],
   investProducts:[],investTxns:[],investValuations:[],investPlans:[],investCashFlows:[]
@@ -1137,7 +1138,7 @@ function renderOverview(ts,ex,expense){
   var entries=Object.keys(byType).map(function(k){return [k,byType[k]]}).filter(function(e){return e[1]>0}).sort(function(a,b){return b[1]-a[1]});
   var maxV=Math.max.apply(null,[1].concat(entries.map(function(e){return e[1]})));
   $('debtSnapshot').innerHTML=entries.length?entries.map(function(e){
-    return '<div class="barrow"><span>'+esc(e[0])+'</span><div class="track"><div class="fill red" style="width:'+(100*e[1]/maxV)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
+    return '<div class="barrow clickable" data-act="jumpLiabType" data-type="'+esc(e[0])+'" title="点击查看「'+esc(e[0])+'」类负债明细"><span>'+esc(e[0])+'</span><div class="track"><div class="fill red" style="width:'+(100*e[1]/maxV)+'%"></div></div><b style="text-align:right">'+money(e[1])+'</b></div>';
   }).join(''):'<div class="empty">暂无负债记录</div>';
 
   var due=dueList();
@@ -1172,6 +1173,12 @@ function jumpToMerchant(m){
   txPage=1;renderTx();
   setTimeout(function(){var el=$('txTable');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},320);
 }
+function jumpToLiabType(type){
+  liabTypeFilter=type||'';
+  switchTab('liabilities');
+  setTimeout(function(){var el=$('liabilityTable');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},320);
+}
+function clearLiabFilter(){liabTypeFilter='';renderLiabilities();}
 function clearTxFilter(){
   $('searchTx').value='';$('filterCat').value='全部';$('filterNeed').value='全部';$('filterType').value='全部';$('filterMonth').value='';
   txPage=1;renderTx();
@@ -1434,9 +1441,12 @@ function renderLiabilities(){
   if(unset.length)fh+='<div class="notice" style="margin-top:10px">⚠️ 有 '+unset.length+' 项负债未设置「每期还款额」，预测中按 0 计算：'+unset.map(function(l){return esc(l.name)}).join('、')+'</div>';
   $('debtForecast').innerHTML=fh;
 
+  var liabList=liabTypeFilter?db.liabilities.filter(function(l){return (l.type||'其他')===liabTypeFilter}):db.liabilities;
+  var liabHint=liabTypeFilter?'<div class="notice" style="margin-bottom:10px">当前只看「'+esc(liabTypeFilter)+'」类负债 <button data-act="clearLiabFilter" style="padding:2px 8px;margin-left:8px">清除筛选 ✕</button></div>':'';
   if(!db.liabilities.length){$('liabilityTable').innerHTML='<div class="empty">还没有登记负债</div>'}
+  else if(!liabList.length){$('liabilityTable').innerHTML=liabHint+'<div class="empty">没有「'+esc(liabTypeFilter)+'」类型的负债</div>'}
   else{
-    var tRows=db.liabilities.map(function(l){
+    var tRows=liabList.map(function(l){
       var total=num(l.totalPeriods),paid=num(l.paidPeriods);
       var pct=total>0?Math.min(100,100*paid/total):0;
       var prog=total>0?('<div class="progress"><i style="width:'+pct+'%"></i></div><div class="mini">'+paid+' / '+total+' 期</div>'):'<span class="mini">—</span>';
@@ -1452,7 +1462,7 @@ function renderLiabilities(){
         '<td>'+(l.billDay?('账单'+esc(l.billDay)+'日 / '):'')+(l.dueDay?('还款'+esc(l.dueDay)+'日'):'—')+'</td>'+
         '<td style="white-space:nowrap"><button data-act="editLiability" data-id="'+esc(l.id)+'">编辑</button> <button class="danger" data-act="delLiability" data-id="'+esc(l.id)+'">删除</button></td></tr>';
     }).join('');
-    $('liabilityTable').innerHTML='<div style="overflow:auto"><table><thead><tr><th>名称</th><th>类型</th><th>债权人</th><th>剩余欠款</th><th>本金</th><th>年利率</th><th>还款方式</th><th>每期还款</th><th>进度</th><th>还款日</th><th>操作</th></tr></thead><tbody>'+tRows+'</tbody></table></div>';
+    $('liabilityTable').innerHTML=liabHint+'<div style="overflow:auto"><table><thead><tr><th>名称</th><th>类型</th><th>债权人</th><th>剩余欠款</th><th>本金</th><th>年利率</th><th>还款方式</th><th>每期还款</th><th>进度</th><th>还款日</th><th>操作</th></tr></thead><tbody>'+tRows+'</tbody></table></div>';
   }
 
   var allRp=sortedRepaysDesc(),rp=allRp.slice(0,200);
@@ -2740,7 +2750,7 @@ function bindAllEvents(){
   $('month').addEventListener('change',function(){render()});
   /* 导航 */
   document.querySelectorAll('nav button').forEach(function(btn){
-    btn.addEventListener('click',function(){switchTab(btn.dataset.tab)});
+    btn.addEventListener('click',function(){if(btn.dataset.tab==='liabilities')liabTypeFilter='';switchTab(btn.dataset.tab)});
   });
   /* 交易表单 */
   $('tType').addEventListener('change',updateTxFormFields);
@@ -2832,6 +2842,8 @@ function bindAllEvents(){
     if(act==='jumpNeed')jumpToNecessity(btn.dataset.need);
     else if(act==='jumpCat')jumpToCategory(btn.dataset.cat);
     else if(act==='jumpMerchant')jumpToMerchant(btn.dataset.merchant);
+    else if(act==='jumpLiabType')jumpToLiabType(btn.dataset.type);
+    else if(act==='clearLiabFilter')clearLiabFilter();
     else if(act==='editTx')editTx(id);
     else if(act==='delTx')delTx(id);
     else if(act==='txPage'){if(id==='prev'&&txPage>1)txPage--;else if(id==='next')txPage++;renderTx()}
